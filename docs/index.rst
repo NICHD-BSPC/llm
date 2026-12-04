@@ -75,6 +75,10 @@ what it wants:
    While most of this documentation applies to any type of system, there are
    some NIH-specific components that are indicated by :nih:`NIH-specific`.
 
+.. warning::
+
+   Ensure you are using these tools in a manner approved for your environment.
+
 Contents
 --------
 
