@@ -90,6 +90,12 @@ jobs:
             --image-name "${PODMAN_IMAGE_NAME}" \
             --repository-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
 
+      # see .trivyignore.yaml. This logs the version so we can keep track of it.
+      - name: Report npm's bundled tar version
+        run: |
+          podman run --rm "${PODMAN_IMAGE_NAME}" \
+            node -p "'npm ' + require('/usr/local/lib/node_modules/npm/package.json').version + ' bundles tar ' + require('/usr/local/lib/node_modules/npm/node_modules/tar/package.json').version"
+
       - name: Resolve installed tool versions
         if: matrix.arch == 'amd64'
         run: |
@@ -186,6 +192,7 @@ jobs:
           output: trivy-${{ matrix.arch }}.sarif
           exit-code: "0"
           timeout: 15m
+          trivyignores: .trivyignore.yaml
 
       - name: Trivy scan (log summary)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -196,6 +203,7 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "0"
           timeout: 15m
+          trivyignores: .trivyignore.yaml
           # Reuse the Trivy binary and DB from the previous step.
           skip-setup-trivy: true
         env:
