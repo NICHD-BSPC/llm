@@ -32,6 +32,10 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # Needed to upload Trivy SARIF results to code scanning (actions: read
+      # is only required for private repos, but is harmless otherwise).
+      actions: read
+      security-events: write
 
     steps:
       - name: Check out repository
@@ -85,6 +89,12 @@ jobs:
             --arch "linux/${{ matrix.arch }}" \
             --image-name "${PODMAN_IMAGE_NAME}" \
             --repository-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+
+      # see .trivyignore.yaml. This logs the version so we can keep track of it.
+      - name: Report npm's bundled tar version
+        run: |
+          podman run --rm "${PODMAN_IMAGE_NAME}" \
+            node -p "'npm ' + require('/usr/local/lib/node_modules/npm/package.json').version + ' bundles tar ' + require('/usr/local/lib/node_modules/npm/node_modules/tar/package.json').version"
 
       - name: Resolve installed tool versions
         if: matrix.arch == 'amd64'
@@ -158,13 +168,57 @@ jobs:
           podman tag "${PODMAN_IMAGE_NAME}" "${image_base}:${arch_tag}"
           podman push "${image_base}:${arch_tag}"
 
+      # Exported on both arches so Trivy can scan it (amd64 also reuses it for
+      # the Singularity build below). Trivy reads the archive directly, which
+      # avoids needing a podman socket or docker daemon.
       - name: Export Podman image as docker archive
-        if: matrix.arch == 'amd64'
         run: |
           podman save \
             -o llm-image.tar \
             --format docker-archive \
             "${PODMAN_IMAGE_NAME}"
+
+      # Trivy only creates reports. Findings won't fail the job Results go to
+        # the Security tab (SARIF, all severities) and the job log (table).
+      #
+      # Actions are pinned to full commit SHAs because trivy-action's tags were
+      # force-pushed to malware before (GHSA-69fq-xp46-6x23).
+      - name: Trivy scan (SARIF)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          input: llm-image.tar
+          scanners: vuln,secret
+          format: sarif
+          output: trivy-${{ matrix.arch }}.sarif
+          exit-code: "0"
+          timeout: 15m
+          trivyignores: .trivyignore.yaml
+
+      - name: Trivy scan (log summary)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          input: llm-image.tar
+          scanners: vuln,secret
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+          timeout: 15m
+          trivyignores: .trivyignore.yaml
+          # Reuse the Trivy binary and DB from the previous step.
+          skip-setup-trivy: true
+        env:
+          TRIVY_SKIP_DB_UPDATE: true
+          TRIVY_SKIP_JAVA_DB_UPDATE: true
+
+      # Fork PRs get a read-only token and can't upload to code scanning.
+      - name: Upload Trivy results to GitHub code scanning
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-${{ matrix.arch }}.sarif
+          # Separate categories keep amd64 and arm64 alerts from overwriting
+          # each other.
+          category: trivy-${{ matrix.arch }}
 
       - name: Build Singularity image from docker archive
         if: matrix.arch == 'amd64'

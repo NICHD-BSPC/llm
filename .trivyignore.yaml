@@ -1,0 +1,13 @@
+# Trivy ignore rules for the container image scan in .github/workflows/main.yml.
+#
+# Keep each entry scoped to a path and give it an expiry so it resurfaces for
+# review. Remove entries as soon as the underlying package can be upgraded.
+vulnerabilities:
+  - id: CVE-2026-140249
+    paths:
+      - "usr/local/lib/node_modules/npm/node_modules/tar/package.json"
+    expired_at: 2027-03-01
+    statement: >
+      Only reachable via npm's bundled node-tar. No npm release ships
+      tar>=8 yet, and tar 8 is not API-compatible with npm. Remove when
+      NPM_VERSION bundles tar>=8.0.0 (CI logs the bundled version).
