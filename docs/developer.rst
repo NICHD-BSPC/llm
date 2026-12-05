@@ -28,6 +28,11 @@ container does not yet trust the enterprise certificates. See
 :doc:`certificates` for how to download a local PEM CA bundle and make it
 available via ``--certs`` or ``LLM_DEVCONTAINER_CERTS``.
 
+Container sessions run as a non-root user without ``sudo``. There is no build
+or launch option to enable passwordless sudo. Install additional system packages
+in the Dockerfile (or a derived image as root), then switch back to the non-root
+user before running agents.
+
 When running :cmd:`build.py`:
 
 - The default image name is ``llm-devcontainer``. Change it with

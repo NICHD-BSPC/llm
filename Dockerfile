@@ -47,7 +47,6 @@ RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mit
       procps \
       python3 \
       ripgrep \
-      sudo \
       unzip \
       vim \
       xz-utils && \
@@ -59,10 +58,7 @@ RUN sed -i 's/^# *en_US.UTF-8 UTF-8$/en_US.UTF-8 UTF-8/' /etc/locale.gen && \
 
 # Add defined user with defined uid/gid
 RUN groupadd -o --gid "${USER_GID}" "${USERNAME}" && \
-    useradd -o --uid "${USER_UID}" --gid "${USER_GID}" --create-home --shell /bin/bash "${USERNAME}" && \
-    mkdir -p /etc/sudoers.d && \
-    echo "${USERNAME} ALL=(ALL) NOPASSWD:ALL" > "/etc/sudoers.d/${USERNAME}" && \
-    chmod 0440 "/etc/sudoers.d/${USERNAME}"
+    useradd -o --uid "${USER_UID}" --gid "${USER_GID}" --create-home --shell /bin/bash "${USERNAME}"
 
 # Various env vars
 ENV DEVCONTAINER=true \
