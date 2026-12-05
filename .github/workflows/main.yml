@@ -13,6 +13,18 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+    inputs:
+      # Publish even if the release gate fails. Only honored on manual runs,
+      # and only with a non-empty reason, which is recorded in the run summary
+      # and the release-gate-<arch>.json artifact.
+      release_override:
+        description: Publish even if the release gate fails
+        type: boolean
+        default: false
+      override_reason:
+        description: Why the gate is being overridden (required with release_override)
+        type: string
+        default: ''
 
 jobs:
   resolve-versions:
@@ -24,6 +36,21 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      # Fail before building anything if an override was requested without a
+      # reason. The reason comes in through env, never inline in the script.
+      - name: Validate release override inputs
+        if: github.event_name == 'workflow_dispatch' && inputs.release_override
+        env:
+          OVERRIDE_REASON: ${{ inputs.override_reason }}
+        run: |
+          if [ -z "${OVERRIDE_REASON//[[:space:]]/}" ]; then
+            echo "::error::release_override requires a non-empty override_reason"
+            exit 1
+          fi
+
+      - name: Check release exceptions file
+        run: bash security/check-release-exceptions.sh
 
       - name: Resolve latest harness versions
         id: resolve
@@ -42,8 +69,13 @@ jobs:
 
   # Build (and test) each architecture natively on a matching runner. arm64
   # uses GitHub's native arm64 runner so it builds at native speed instead of
-  # under qemu emulation. On push/schedule each leg pushes a per-arch sha tag
-  # that the publish-manifest job below stitches into a multi-arch manifest.
+  # under qemu emulation. Step order is: build -> test/diagnostics -> export
+  # archive -> scan (report) -> release gate -> login -> push per-arch ->
+  # SIF build/diagnostics/push, so nothing is published unless it passes the
+  # gate. On push/schedule each leg pushes a per-arch sha tag that the
+  # publish-manifest job below stitches into a multi-arch manifest. Scan
+  # results are uploaded as an artifact and sent to code scanning by the
+  # code-scanning job.
   build:
     needs: resolve-versions
     env:
@@ -51,6 +83,9 @@ jobs:
       CODEX_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).codex }}
       PI_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).pi }}
       OMP_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).omp }}
+      # 'true' only on a manual run with release_override set and a reason
+      # (resolve-versions has already rejected an empty reason).
+      RELEASE_OVERRIDE: ${{ github.event_name == 'workflow_dispatch' && inputs.release_override && inputs.override_reason != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -63,10 +98,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-      # Needed to upload Trivy SARIF results to code scanning (actions: read
-      # is only required for private repos, but is harmless otherwise).
-      actions: read
-      security-events: write
 
     steps:
       - name: Check out repository
@@ -192,22 +223,6 @@ jobs:
             exit 1
           fi
 
-      - name: Log in to GitHub Container Registry for Podman
-        if: github.event_name != 'pull_request'
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login "${{ env.REGISTRY }}" -u "${{ github.actor }}" --password-stdin
-
-      # Push this architecture under a temporary per-arch sha tag. The
-      # publish-manifest job will combine these into the final multi-arch manifest.
-      - name: Push per-arch Podman image
-        if: github.event_name != 'pull_request'
-        run: |
-          # ensure the registry is lowercase
-          repo_lc="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
-          image_base="${{ env.REGISTRY }}/${repo_lc}"
-          arch_tag="sha-${GITHUB_SHA}-${{ matrix.arch }}"
-          podman tag "${PODMAN_IMAGE_NAME}" "${image_base}:${arch_tag}"
-          podman push "${image_base}:${arch_tag}"
-
       # Exported on both arches so Trivy can scan it (amd64 also reuses it for
       # the Singularity build below). Trivy reads the archive directly, which
       # avoids needing a podman socket or docker daemon.
@@ -218,10 +233,13 @@ jobs:
             --format docker-archive \
             "${PODMAN_IMAGE_NAME}"
 
+      # Report scans: every finding goes to the SARIF/table output and never
+      # fails the build. The release gate further down decides whether to
+      # publish.
       #
       # Actions are pinned to full commit SHAs because trivy-action's tags were
       # force-pushed to malware before (GHSA-69fq-xp46-6x23).
-      - name: Trivy scan (SARIF)
+      - name: Trivy report (SARIF)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           input: llm-image.tar
@@ -232,7 +250,7 @@ jobs:
           timeout: 15m
           trivyignores: .trivyignore.yaml
 
-      - name: Trivy scan (log summary)
+      - name: Trivy report (log summary)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           input: llm-image.tar
@@ -248,15 +266,125 @@ jobs:
           TRIVY_SKIP_DB_UPDATE: true
           TRIVY_SKIP_JAVA_DB_UPDATE: true
 
-      # Fork PRs get a read-only token and can't upload to code scanning.
-      - name: Upload Trivy results to GitHub code scanning
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      # SARIF goes to code scanning from the code-scanning job (on amd64), via
+      # the artifact uploaded below.
+
+      # trivy-action (and trivy itself) accept only one YAML ignore file, so
+      # combine the report ignores with the gate-only release exceptions.
+      # yq (mikefarah v4) is preinstalled on both GitHub Ubuntu 24.04 runners.
+      - name: Merge ignore files for the release gate
+        run: |
+          yq --version
+          yq eval-all '. as $f ireduce ({}; . *+ $f)' \
+            .trivyignore.yaml security/release-exceptions.yaml \
+            > "${RUNNER_TEMP}/trivy-gate-ignore.yaml"
+          cat "${RUNNER_TEMP}/trivy-gate-ignore.yaml"
+
+      # This step failing is a policy decision, not a broken scan: the image
+      # has a HIGH/CRITICAL vulnerability with a fix available that isn't
+      # covered by .trivyignore.yaml or security/release-exceptions.yaml.
+      # Vulnerabilities only; secret findings stay in the report.
+      #
+      # With a valid manual override, a failure is recorded but doesn't stop
+      # the job (see "Record release gate result").
+      - name: "Release gate: fixable HIGH/CRITICAL"
+        id: gate
+        continue-on-error: ${{ env.RELEASE_OVERRIDE == 'true' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          sarif_file: trivy-${{ matrix.arch }}.sarif
-          # Separate categories keep amd64 and arm64 alerts from overwriting
-          # each other.
-          category: trivy-${{ matrix.arch }}
+          input: llm-image.tar
+          scanners: vuln
+          format: table
+          output: trivy-gate-${{ matrix.arch }}.txt
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          timeout: 15m
+          trivyignores: ${{ runner.temp }}/trivy-gate-ignore.yaml
+          # Reuse the Trivy binary and DB from the report steps.
+          skip-setup-trivy: true
+        env:
+          TRIVY_SKIP_DB_UPDATE: true
+          TRIVY_SKIP_JAVA_DB_UPDATE: true
+
+      # The gate writes its table to a file, so print it to the log either way.
+      - name: Show release gate results
+        if: always() && hashFiles(format('trivy-gate-{0}.txt', matrix.arch)) != ''
+        run: cat "trivy-gate-${{ matrix.arch }}.txt"
+
+      # Writes release-gate-<arch>.json (for the artifact and, later, the build
+      # manifest) and a run-summary entry. Runs whenever the gate ran.
+      - name: Record release gate result
+        if: always() && steps.gate.outcome != 'skipped' && steps.gate.outcome != ''
+        env:
+          ARCH: ${{ matrix.arch }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+          OVERRIDE_REASON: ${{ inputs.override_reason }}
+        run: |
+          overridden=false
+          reason=""
+          if [ "${GATE_OUTCOME}" = failure ] && [ "${RELEASE_OVERRIDE}" = true ]; then
+            overridden=true
+            reason="${OVERRIDE_REASON}"
+          fi
+          jq -n \
+            --arg arch "${ARCH}" --arg outcome "${GATE_OUTCOME}" \
+            --argjson overridden "${overridden}" --arg reason "${reason}" \
+            --arg sha "${GITHUB_SHA}" --arg run_id "${GITHUB_RUN_ID}" \
+            --arg event "${GITHUB_EVENT_NAME}" --arg actor "${GITHUB_ACTOR}" \
+            '{arch: $arch, gate_outcome: $outcome, overridden: $overridden,
+              override_reason: (if $overridden then $reason else null end),
+              git_sha: $sha, run_id: $run_id, event: $event, actor: $actor}' \
+            > "release-gate-${ARCH}.json"
+          cat "release-gate-${ARCH}.json"
+
+          {
+            echo "### Release gate (${ARCH}): ${GATE_OUTCOME}"
+            if [ "${overridden}" = true ]; then
+              echo
+              echo "**Overridden by @${GITHUB_ACTOR}.** Reason:"
+              echo
+              printf '%s\n' "${reason}" | sed 's/^/> /'
+            fi
+            if [ -s "trivy-gate-${ARCH}.txt" ]; then
+              echo
+              echo '```'
+              cat "trivy-gate-${ARCH}.txt"
+              echo '```'
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      # Keep scan results even when the gate or anything before it fails.
+      # This is also the only way fork PRs (read-only token) get results.
+      - name: Upload scan results artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: trivy-results-${{ matrix.arch }}
+          path: |
+            trivy-${{ matrix.arch }}.sarif
+            trivy-gate-${{ matrix.arch }}.txt
+            release-gate-${{ matrix.arch }}.json
+          if-no-files-found: warn
+
+      # Nothing reaches the registry until the image has been built, tested,
+      # scanned, and passed (or been explicitly allowed past) the release gate
+      # above.
+      - name: Log in to GitHub Container Registry for Podman
+        if: github.event_name != 'pull_request'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login "${{ env.REGISTRY }}" -u "${{ github.actor }}" --password-stdin
+
+      # Push this architecture under a temporary per-arch sha tag. The
+      # publish-manifest job will combine these into the final multi-arch manifest.
+      - name: Push per-arch Podman image
+        if: github.event_name != 'pull_request'
+        run: |
+          # ensure the registry is lowercase
+          repo_lc="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          image_base="${{ env.REGISTRY }}/${repo_lc}"
+          arch_tag="sha-${GITHUB_SHA}-${{ matrix.arch }}"
+          podman tag "${PODMAN_IMAGE_NAME}" "${image_base}:${arch_tag}"
+          podman push "${image_base}:${arch_tag}"
 
       - name: Build Singularity image from docker archive
         if: matrix.arch == 'amd64'
@@ -333,55 +461,96 @@ jobs:
         if: matrix.arch == 'amd64' && github.event_name != 'pull_request'
         run: echo "${{ secrets.GITHUB_TOKEN }}" | apptainer registry login --username "${{ github.actor }}" --password-stdin "docker://${{ env.REGISTRY }}"
 
+      # Upload the SIF once under the sha tag. Its version and "-latest" tags
+      # are moved by publish-manifest, after both architectures have passed.
       - name: Push Singularity SIF to GitHub Container Registry
         if: matrix.arch == 'amd64' && github.event_name != 'pull_request'
         run: |
           repo_lc="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           registry_base="${{ env.REGISTRY }}/${repo_lc}-sif"
-          sha_tag="sha-${GITHUB_SHA}"
-
-          # Upload the SIF once under the sha tag.
           apptainer push --allow-unsigned "./${SINGULARITY_SIF_PATH}" \
-            "oras://${registry_base}:${sha_tag}"
+            "oras://${registry_base}:sha-${GITHUB_SHA}"
 
-          # Same per-harness "latest" strategy as the podman image: only push a
-          # new "<harness>-<version>" tag when it is missing, and point
-          # "<harness>-latest" at the version tag so its digest stays stable
-          # when that harness's version is unchanged. Retagging happens
-          # server-side and reuses the podman login from above.
-          publish_harness_tags() {
-            harness="$1"
-            version="$2"
-            version_tag="${harness}-${version}"
-            latest_tag="${harness}-latest"
-            if skopeo inspect --raw "docker://${registry_base}:${version_tag}" >/dev/null 2>&1; then
-              echo "Version tag ${version_tag} already exists; reusing its digest for ${latest_tag}"
-              source_ref="${registry_base}:${version_tag}"
-            else
-              echo "Publishing new version tag ${version_tag}"
-              skopeo copy --all \
-                "docker://${registry_base}:${sha_tag}" \
-                "docker://${registry_base}:${version_tag}"
-              source_ref="${registry_base}:${sha_tag}"
-            fi
-            skopeo copy --all \
-              "docker://${source_ref}" \
-              "docker://${registry_base}:${latest_tag}"
-          }
+  # Send each architecture's SARIF to code scanning, then confirm GitHub
+  # actually recorded an analysis for it. This runs on amd64 for both
+  # architectures: upload-sarif on the arm64 runner is a suspect for the
+  # missing trivy-arm64 results, and this takes it out of the picture. Runs
+  # even if a build leg failed, so whatever was scanned still gets reported.
+  # Fork PRs get a read-only token and can't upload; they still get the
+  # trivy-results-<arch> artifacts.
+  code-scanning:
+    needs: build
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # actions: read is only required for private repos, but is harmless.
+      actions: read
+      security-events: write
 
-          publish_harness_tags claude "${CLAUDE_VERSION%%-*}"
-          publish_harness_tags codex "${CODEX_VERSION}"
-          publish_harness_tags pi "${PI_VERSION}"
-          publish_harness_tags omp "${OMP_VERSION}"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
-            skopeo copy --all \
-              "docker://${registry_base}:${sha_tag}" \
-              "docker://${registry_base}:latest"
+      # Missing if the build leg failed before its artifact upload.
+      - name: Download scan results
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: trivy-results-${{ matrix.arch }}
+
+      - name: Upload Trivy results to GitHub code scanning
+        id: upload
+        if: steps.download.outcome == 'success' && hashFiles(format('trivy-{0}.sarif', matrix.arch)) != ''
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-${{ matrix.arch }}.sarif
+          # Separate categories keep amd64 and arm64 alerts from overwriting
+          # each other.
+          category: trivy-${{ matrix.arch }}
+
+      - name: Confirm code scanning recorded the analysis
+        if: steps.upload.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SARIF_ID: ${{ steps.upload.outputs.sarif-id }}
+          CATEGORY: trivy-${{ matrix.arch }}
+        run: |
+          # upload-sarif waits for processing, so the status should be final.
+          for attempt in 1 2 3 4 5 6; do
+            status="$(gh api "repos/${GITHUB_REPOSITORY}/code-scanning/sarifs/${SARIF_ID}")"
+            state="$(jq -r .processing_status <<<"${status}")"
+            [ "${state}" = pending ] || break
+            sleep 10
+          done
+          echo "${status}" | jq .
+          if [ "${state}" != complete ]; then
+            echo "::error::SARIF ${SARIF_ID} processing status is '${state}'"
+            exit 1
           fi
+          analyses_url="$(jq -r '.analyses_url // empty' <<<"${status}")"
+          if [ -z "${analyses_url}" ]; then
+            echo "::error::SARIF ${SARIF_ID} produced no analysis"
+            exit 1
+          fi
+          found="$(gh api "${analyses_url#https://api.github.com/}" \
+            | jq --arg cat "${CATEGORY}" \
+                '[.[] | select((.category // "") | rtrimstr("/") == $cat)] | length')"
+          if [ "${found}" -lt 1 ]; then
+            echo "::error::no code-scanning analysis with category ${CATEGORY} for SARIF ${SARIF_ID}"
+            exit 1
+          fi
+          echo "Code scanning recorded ${found} analysis/analyses for ${CATEGORY}"
 
   # Combine the per-arch images pushed by the build matrix into a single
-  # multi-arch manifest and publish the human-readable tags.
+  # multi-arch manifest, then publish the human-readable tags for both the
+  # OCI image and the SIF. This only runs when both build legs succeeded, so
+  # no alias moves unless both architectures passed the release gate.
   publish-manifest:
     needs: [resolve-versions, build]
     env:
@@ -408,6 +577,7 @@ jobs:
         run: |
           repo_lc="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           image_base="${{ env.REGISTRY }}/${repo_lc}"
+          sif_base="${image_base}-sif"
           sha_tag="sha-${GITHUB_SHA}"
 
           # Stitch the per-arch sha tags into one multi-arch manifest, pushed
@@ -420,49 +590,73 @@ jobs:
           podman manifest push --all "${manifest}" "docker://${image_base}:${sha_tag}"
 
           # Publish each harness's "<harness>-<version>" tag and move its
-          # per-harness "<harness>-latest" tag. The version tag is only pushed
-          # when it does not already exist. This way, the digest behind
-          # "<harness>-latest" stays stable across daily rebuilds when that
-          # harness's version is unchanged. This avoids forcing users to pull
-          # a fresh image every day when their harness hasn't actually changed.
-          # All copies use "--all" so every tag carries both architectures.
+          # per-harness "<harness>-latest" tag, in repository $1 (the OCI
+          # image or the SIF). The version tag is only pushed when it does
+          # not already exist. This way, the digest behind "<harness>-latest"
+          # stays stable across daily rebuilds when that harness's version is
+          # unchanged, so users aren't forced to pull a fresh image every day.
+          # Copies are server-side and use "--all" so OCI tags carry both
+          # architectures.
           publish_harness_tags() {
-            harness="$1"
-            version="$2"
+            base="$1"
+            harness="$2"
+            version="$3"
             version_tag="${harness}-${version}"
             latest_tag="${harness}-latest"
-            if skopeo inspect --raw "docker://${image_base}:${version_tag}" >/dev/null 2>&1; then
-              echo "Version tag ${version_tag} already exists; reusing its digest for ${latest_tag}"
-              source_ref="${image_base}:${version_tag}"
+            if skopeo inspect --raw "docker://${base}:${version_tag}" >/dev/null 2>&1; then
+              echo "${base}: version tag ${version_tag} already exists; reusing its digest for ${latest_tag}"
+              source_ref="${base}:${version_tag}"
             else
-              echo "Publishing new version tag ${version_tag}"
+              echo "${base}: publishing new version tag ${version_tag}"
               skopeo copy --all \
-                "docker://${image_base}:${sha_tag}" \
-                "docker://${image_base}:${version_tag}"
-              source_ref="${image_base}:${sha_tag}"
+                "docker://${base}:${sha_tag}" \
+                "docker://${base}:${version_tag}"
+              source_ref="${base}:${sha_tag}"
             fi
             skopeo copy --all \
               "docker://${source_ref}" \
-              "docker://${image_base}:${latest_tag}"
+              "docker://${base}:${latest_tag}"
           }
 
-          publish_harness_tags claude "${CLAUDE_VERSION%%-*}"
-          publish_harness_tags codex "${CODEX_VERSION}"
-          publish_harness_tags pi "${PI_VERSION}"
-          publish_harness_tags omp "${OMP_VERSION}"
+          for base in "${image_base}" "${sif_base}"; do
+            publish_harness_tags "${base}" claude "${CLAUDE_VERSION%%-*}"
+            publish_harness_tags "${base}" codex "${CODEX_VERSION}"
+            publish_harness_tags "${base}" pi "${PI_VERSION}"
+            publish_harness_tags "${base}" omp "${OMP_VERSION}"
 
-          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
-            skopeo copy --all \
-              "docker://${image_base}:${sha_tag}" \
-              "docker://${image_base}:latest"
-          fi
+            if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+              skopeo copy --all \
+                "docker://${base}:${sha_tag}" \
+                "docker://${base}:latest"
+            fi
+          done
 
-      # The per-arch sha tags are only used for building the manifest above.
-      # The manifest references the underlying images by digest (not by these
-      # tags), so deleting the tags is safe and keeps the package's tag list
-      # clean.
+  # The per-arch sha tags are only used for building the manifest above. The
+  # manifest references the underlying images by digest (not by these tags),
+  # so deleting the tags is safe and keeps the package's tag list clean.
+  #
+  # This is its own job so it also runs when publish-manifest is skipped, for
+  # example when one architecture fails the release gate after the other has
+  # already pushed its per-arch tag.
+  cleanup-arch-tags:
+    needs: [build, publish-manifest]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+
+    steps:
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | skopeo login "${{ env.REGISTRY }}" -u "${{ github.actor }}" --password-stdin
+
+      # A tag that was never pushed (e.g. that leg failed earlier) just logs
+      # a warning.
       - name: Clean up temporary per-arch tags
-        if: always()
         run: |
           repo_lc="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           image_base="${{ env.REGISTRY }}/${repo_lc}"
