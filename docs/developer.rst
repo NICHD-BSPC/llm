@@ -53,7 +53,7 @@ When running :cmd:`build.py`:
   tool. The scripts run with ``bash -x`` for debugging.
 
 CI resolves the latest versions once per workflow run using
-:file:`tool_versions.py`: Claude from its stable apt repository, Codex and Pi
+:file:`.ci/tool_versions.py`: Claude from its stable apt repository, Codex and Pi
 from npm's ``latest`` channel, and OMP from GitHub's latest release. Both
 architectures install those exact versions and assert the installed versions
 before publishing.
@@ -67,7 +67,7 @@ To resolve a manifest manually on macOS or Linux (Python standard library only):
 
 .. code-block:: bash
 
-   python3 tool_versions.py --output tool-versions.json
+   python3 .ci/tool_versions.py --output tool-versions.json
 
 .. tip::
 
@@ -118,7 +118,7 @@ Steps to support a new agent in the container and :file:`launch.py`:
 - If using Bedrock, add a detection method to ``Launcher._bedrock_enabled()``.
   Make up a new env var if needed
 - Pass thru ``Launcher._host_env_with_prefixes()`` if relevant
-- Add version resolution to :file:`tool_versions.py`, a build option to
+- Add version resolution to :file:`.ci/tool_versions.py`, a build option to
   :file:`build.py`, and a corresponding Dockerfile arg and version label.
 - In :file:`.github/workflows/main.yml`, pass the resolved version to both
   architectures, assert the installed version, and add a
