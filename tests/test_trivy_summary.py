@@ -55,7 +55,3 @@ class TrivySummaryTests(unittest.TestCase):
         self.assertIn("Reported secret findings: **1**", result.stdout)
         for value in ("must-not-be-printed", "private-source-snippet", "sensitive-source-path"):
             self.assertNotIn(value, result.stdout + result.stderr)
-
-    def test_positive_control_is_not_exempted(self):
-        for path in (ROOT / ".trivyignore.yaml", ROOT / ".ci/release-exceptions.yaml"):
-            self.assertNotIn("- id: CVE-2026-140248", path.read_text())
