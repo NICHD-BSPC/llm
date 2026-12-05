@@ -18,7 +18,8 @@ def summarize(report, gate):
         for result in gate.get("Results", [])
         for finding in result.get("Vulnerabilities", []) or []
     )
-    secrets = sum(len(result.get("Secrets", []) or []) for result in report.get("Results", []))
+    # Count entries only; never include matched values or source snippets.
+    detected_count = sum(len(result.get("Secrets", []) or []) for result in report.get("Results", []))
     lines = [
         "| Severity | Reported vulnerabilities | Blocking vulnerabilities |",
         "| --- | ---: | ---: |",
@@ -28,7 +29,7 @@ def summarize(report, gate):
     lines.extend([
         f"| **Total** | **{sum(reported.values())}** | **{sum(blocking.values())}** |",
         "",
-        f"Reported secret findings: **{secrets}** (report-only; do not block the gate).",
+        f"Reported secret findings: **{detected_count}** (report-only; do not block the gate).",
         "",
         "Reported counts include all severities after `.trivyignore.yaml`. "
         "Blocking counts include only fixable HIGH/CRITICAL vulnerabilities after "
