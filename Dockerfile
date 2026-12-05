@@ -106,6 +106,7 @@ RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mit
 
 RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mitm_ca_bundle.pem,mode=0444 \
     --mount=type=bind,source=docker/common.sh,target=/tmp/build/common.sh \
+    --mount=type=secret,id=github_token,required=false,target=/run/secrets/github_token \
     --mount=type=bind,source=docker/install-omp.sh,target=/tmp/build/install-omp.sh \
     bash /tmp/build/install-omp.sh
 
