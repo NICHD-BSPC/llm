@@ -33,7 +33,7 @@ def summarize(report, gate):
         "",
         "Reported counts include all severities after `.trivyignore.yaml`. "
         "Blocking counts include only fixable HIGH/CRITICAL vulnerabilities after "
-        "both `.trivyignore.yaml` and `security/release-exceptions.yaml`.",
+        "both `.trivyignore.yaml` and `.ci/release-exceptions.yaml`.",
         "Counts are finding instances across scan targets, not unique CVE IDs. "
         "Zero blocking findings does not mean the image is vulnerability-free.",
     ])

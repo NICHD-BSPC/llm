@@ -50,14 +50,14 @@ jobs:
           fi
 
       - name: Check release exceptions file
-        run: bash security/check-release-exceptions.sh
+        run: bash .ci/check-release-exceptions.sh
 
       - name: Resolve latest harness versions
         id: resolve
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python3 tool_versions.py --output tool-versions.json
+          python3 .ci/tool_versions.py --output tool-versions.json
           echo "versions=$(jq -c . tool-versions.json)" >> "${GITHUB_OUTPUT}"
 
       - name: Retain resolved version manifest
@@ -244,6 +244,7 @@ jobs:
       - name: Trivy report (SARIF)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          version: v0.77.0
           input: llm-image.tar
           scanners: vuln,secret
           format: sarif
@@ -278,13 +279,13 @@ jobs:
         run: |
           yq --version
           yq eval-all '. as $f ireduce ({}; . *+ $f)' \
-            .trivyignore.yaml security/release-exceptions.yaml \
+            .trivyignore.yaml .ci/release-exceptions.yaml \
             > "${RUNNER_TEMP}/trivy-gate-ignore.yaml"
           cat "${RUNNER_TEMP}/trivy-gate-ignore.yaml"
 
       # This step failing is a policy decision, not a broken scan: the image
       # has a HIGH/CRITICAL vulnerability with a fix available that isn't
-      # covered by .trivyignore.yaml or security/release-exceptions.yaml.
+      # covered by .trivyignore.yaml or .ci/release-exceptions.yaml.
       # Vulnerabilities only; secret findings stay in the report.
       #
       # With a valid manual override, a failure is recorded but doesn't stop
@@ -354,7 +355,7 @@ jobs:
             fi
             if [ -s "trivy-report-${ARCH}.json" ] && [ -s "trivy-gate-${ARCH}.json" ]; then
               echo
-              python3 security/summarize-trivy.py \
+              python3 .ci/summarize-trivy.py \
                 "trivy-report-${ARCH}.json" "trivy-gate-${ARCH}.json"
             else
               echo

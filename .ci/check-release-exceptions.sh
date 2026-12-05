@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sanity-check security/release-exceptions.yaml (or the file given as $1).
+# Sanity-check .ci/release-exceptions.yaml (or the file given as $1).
 #
 # Fails if any entry is missing `id`, `paths`, `expired_at`, or a non-empty
 # `statement`, or if `expired_at` isn't a YYYY-MM-DD date at most MAX_DAYS
@@ -10,7 +10,7 @@
 # TODAY can be set (YYYY-MM-DD) to make results reproducible in tests.
 set -euo pipefail
 
-file="${1:-security/release-exceptions.yaml}"
+file="${1:-.ci/release-exceptions.yaml}"
 max_days="${MAX_DAYS:-180}"
 today="${TODAY:-$(date -u +%F)}"
 latest="$(date -u -d "${today} +${max_days} days" +%F)"

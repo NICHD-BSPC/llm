@@ -2,21 +2,23 @@
 #
 # This file is only used by the gate step ("Release gate: fixable
 # HIGH/CRITICAL"), which merges it with .trivyignore.yaml. It does NOT affect
-# the SARIF report or code-scanning alerts, so everything listed here still
-# shows up there.
+# the SARIF report or code-scanning alerts.
 #
 # Only list findings this repository can't fix itself. Use Trivy's ignore-file
 # schema. Every entry needs `id`, `paths`, `expired_at` (at most 180 days
 # out), and a non-empty `statement` that names the upstream dependency.
-# security/check-release-exceptions.sh enforces this in CI.
 #
-# Seeded from the 2026-12-05 security review (sections A and B): CVEs in npm's
-# bundled dependencies. Fixing them needs an npm release that bundles newer
-# versions; replacing npm's bundled copies directly isn't supported.
-# CVE-2026-140249 (node-tar) is handled in .trivyignore.yaml instead.
+# security/check-release-exceptions.sh will enforce this in CI.
+#
 vulnerabilities:
   # npm-bundled node-tar. Remove once npm bundles tar>=8.0.2.
-  # CVE-2026-140248 is intentionally not exempted: PR positive control.
+  - id: CVE-2026-140248
+    paths:
+      - "usr/local/lib/node_modules/npm/node_modules/tar/package.json"
+    expired_at: 2026-12-02
+    statement: >
+      Upstream: npm's bundled node-tar, fixed in
+      tar 8.0.0, which no npm release bundles yet. POSITIVE CONTROL FOR EXPIRATION
   - id: CVE-2026-140250
     paths:
       - "usr/local/lib/node_modules/npm/node_modules/tar/package.json"
@@ -143,6 +145,7 @@ vulnerabilities:
     statement: >
       Upstream: npm's bundled node-tar, fixed in
       tar 8.0.0, which no npm release bundles yet.
+
   # npm-bundled glob. Remove once npm bundles glob>=14.0.6.
   - id: CVE-2026-137196
     paths:
@@ -158,6 +161,7 @@ vulnerabilities:
     statement: >
       Upstream: npm's bundled glob, fixed in
       glob 13.0.7 / 14.0.2, which no npm release bundles yet.
+
   # npm-bundled minimatch. Remove once npm bundles minimatch>=11.0.8.
   - id: CVE-2026-140006
     paths:
