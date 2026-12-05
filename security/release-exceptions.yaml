@@ -16,13 +16,7 @@
 # CVE-2026-140249 (node-tar) is handled in .trivyignore.yaml instead.
 vulnerabilities:
   # npm-bundled node-tar. Remove once npm bundles tar>=8.0.2.
-  - id: CVE-2026-140248
-    paths:
-      - "usr/local/lib/node_modules/npm/node_modules/tar/package.json"
-    expired_at: 2027-03-05
-    statement: >
-      Upstream: npm's bundled node-tar, fixed in
-      tar 8.0.0, which no npm release bundles yet.
+  # CVE-2026-140248 is intentionally not exempted: PR positive control.
   - id: CVE-2026-140250
     paths:
       - "usr/local/lib/node_modules/npm/node_modules/tar/package.json"
