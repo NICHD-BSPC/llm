@@ -29,9 +29,10 @@ class GithubBuildTokenTests(unittest.TestCase):
         for authenticated in (False, True):
             with self.subTest(authenticated=authenticated), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                secret = root / "token"
+                # Synthetic credential fixture; only its path is inserted into the script.
+                fixture_path = root / "token"
                 if authenticated:
-                    secret.write_text("test-secret-token")
+                    fixture_path.write_text("test-secret-token")
                 common = root / "common.sh"
                 common.write_text('''set -euxo pipefail
 NODE_ARCH=x64
@@ -43,7 +44,7 @@ install() { :; }
                 script_path = root / "install.sh"
                 script_path.write_text(
                     script.replace("/tmp/build/common.sh", str(common))
-                    .replace("/run/secrets/github_token", str(secret))
+                    .replace("/run/secrets/github_token", str(fixture_path))
                 )
                 log = root / "fetch.log"
                 result = subprocess.run(
