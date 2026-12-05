@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+import os
 import platform
 import shlex
 import subprocess
@@ -50,6 +51,8 @@ def build_image(
         if not certs_path.is_file():
             raise SystemExit(f"Certificate bundle not found: {certs_path}")
         cmd.extend(["--secret", f"id=mitm_ca_bundle,src={certs_path}"])
+    if os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("GITHUB_TOKEN"):
+        cmd.extend(["--secret", "id=github_token,env=GITHUB_TOKEN"])
     cmd.extend(
         [
             "-t",
