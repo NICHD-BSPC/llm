@@ -107,8 +107,13 @@ RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mit
   tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner && \
   rm -f /tmp/SHASUMS256.txt /tmp/node.tar.xz && \
   \
-  # Update npm to pinned version \
-  npm install -g npm@${NPM_VERSION} && \
+  # Update npm to pinned version. \
+  # --ignore-scripts: npm's install-time lifecycle scripts run as root here, \
+  # and none of the packages we install need them (as of this writing the \
+  # only one in the tree is protobufjs's postinstall, which only prints a \
+  # version-scheme warning). Re-check if a harness stops working after an \
+  # update. \
+  npm install -g --ignore-scripts npm@${NPM_VERSION} && \
   \
   # Install AWS CLI v2, verifying AWS's PGP signature over the zip. \
   # keys/aws-cli.asc is the "AWS CLI Team" key from the AWS CLI install docs \
@@ -134,7 +139,7 @@ RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mit
   apt-get ${APT_HTTPS_OPTS} update && apt-get ${APT_HTTPS_OPTS} install -y --no-install-recommends claude-code && \
   \
   # Codex installation from official docs \
-  npm i -g @openai/codex && \
+  npm i -g --ignore-scripts @openai/codex && \
   \
   # This finds the codex npm package and puts it in a stable location that we \
   # can use in launch.py to handle the codex daemon, making sure it's running \
@@ -144,7 +149,7 @@ RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mit
   ln -s "$(dirname "${CODEX_PACKAGE}")" /opt/codex-daemon && \
   \
   # Pi installation from official docs \
-  npm install -g @earendil-works/pi-coding-agent && \
+  npm install -g --ignore-scripts @earendil-works/pi-coding-agent && \
   \
   # OMP installation from the latest GitHub release \
   OMP_ASSET="omp-linux-${NODE_ARCH}" && \
@@ -156,8 +161,8 @@ RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mit
   install -m 0755 /tmp/omp /usr/local/bin/omp && \
   rm -f /tmp/omp && \
   \
-  # Clean up npm cache \
-  rm -r /home/${USERNAME}/.npm
+  # Clean up npm cache
+  rm -rf /root/.npm /home/${USERNAME}/.npm
 
 RUN mkdir -p \
       /workspace \
