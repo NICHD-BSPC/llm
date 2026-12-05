@@ -31,6 +31,7 @@ RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mit
       curl \
       fzf \
       git \
+      gpg \
       libatomic1 \
       jq \
       less \
@@ -88,6 +89,7 @@ ENV DEVCONTAINER=true \
     PATH="$PATH:/home/${USERNAME}/.local/bin"
 
 RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mitm_ca_bundle.pem,mode=0444 \
+    --mount=type=bind,source=keys/aws-cli.asc,target=/tmp/aws-cli.asc \
   APT_HTTPS_OPTS="$(if [ -f /run/secrets/mitm_ca_bundle.pem ]; then printf '%s' '-o Acquire::https::CaInfo=/run/secrets/mitm_ca_bundle.pem'; fi)" && \
   export CURL_CA_BUNDLE="${CURL_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}" && \
   if [ -f /run/secrets/mitm_ca_bundle.pem ]; then CURL_CA_BUNDLE=/run/secrets/mitm_ca_bundle.pem; fi && \
@@ -108,11 +110,20 @@ RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mit
   # Update npm to pinned version \
   npm install -g npm@${NPM_VERSION} && \
   \
-  # Install AWS CLI v2. \
+  # Install AWS CLI v2, verifying AWS's PGP signature over the zip. \
+  # keys/aws-cli.asc is the "AWS CLI Team" key from the AWS CLI install docs \
+  # (fingerprint pinned below), dearmored for gpgv's binary keyring format. \
+  # --status-fd output is checked for VALIDSIG with the exact fingerprint so a \
+  # signature from any other key in the keyring can't pass. \
+  AWS_CLI_KEY_FPR=FB5DB77FD5C118B80511ADA8A6310ACC4672475C && \
+  gpg --batch --yes --dearmor --output /tmp/aws-cli.gpg /tmp/aws-cli.asc && \
   curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" -o /tmp/awscliv2.zip && \
+  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip.sig" -o /tmp/awscliv2.zip.sig && \
+  gpgv --keyring /tmp/aws-cli.gpg --status-fd 1 /tmp/awscliv2.zip.sig /tmp/awscliv2.zip \
+    | grep -q "^\[GNUPG:\] VALIDSIG ${AWS_CLI_KEY_FPR} " && \
   cd /tmp && unzip -q awscliv2.zip && \
   ./aws/install --bin-dir /usr/local/bin --install-dir /usr/local/aws-cli --update && \
-  rm -rf /tmp/aws /tmp/awscliv2.zip && \
+  rm -rf /tmp/aws /tmp/awscliv2.zip /tmp/awscliv2.zip.sig /tmp/aws-cli.gpg && \
   \
   # Claude Code installation method from official docs \
   install -d -m 0755 /etc/apt/keyrings && \
