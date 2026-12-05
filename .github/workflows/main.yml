@@ -235,7 +235,7 @@ jobs:
             --format docker-archive \
             "${PODMAN_IMAGE_NAME}"
 
-      # Report scans: every finding goes to the SARIF/table output and never
+      # Report scans: every finding goes to the SARIF/JSON output and never
       # fails the build. The release gate further down decides whether to
       # publish.
       #
@@ -252,13 +252,13 @@ jobs:
           timeout: 15m
           trivyignores: .trivyignore.yaml
 
-      - name: Trivy report (log summary)
+      - name: Trivy report (JSON for summary)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           input: llm-image.tar
           scanners: vuln,secret
-          format: table
-          severity: HIGH,CRITICAL
+          format: json
+          output: trivy-report-${{ matrix.arch }}.json
           exit-code: "0"
           timeout: 15m
           trivyignores: .trivyignore.yaml
@@ -296,8 +296,8 @@ jobs:
         with:
           input: llm-image.tar
           scanners: vuln
-          format: table
-          output: trivy-gate-${{ matrix.arch }}.txt
+          format: json
+          output: trivy-gate-${{ matrix.arch }}.json
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
@@ -309,10 +309,14 @@ jobs:
           TRIVY_SKIP_DB_UPDATE: true
           TRIVY_SKIP_JAVA_DB_UPDATE: true
 
-      # The gate writes its table to a file, so print it to the log either way.
+      # Render the same filtered JSON used for counting, even if the gate failed.
       - name: Show release gate results
-        if: always() && hashFiles(format('trivy-gate-{0}.txt', matrix.arch)) != ''
-        run: cat "trivy-gate-${{ matrix.arch }}.txt"
+        if: always() && hashFiles(format('trivy-gate-{0}.json', matrix.arch)) != ''
+        run: |
+          trivy convert --format table --scanners vuln --exit-code 0 \
+            --output "trivy-gate-${{ matrix.arch }}.txt" \
+            "trivy-gate-${{ matrix.arch }}.json"
+          cat "trivy-gate-${{ matrix.arch }}.txt"
 
       # Writes release-gate-<arch>.json (for the artifact and, later, the build
       # manifest) and a run-summary entry. Runs whenever the gate ran.
@@ -348,11 +352,13 @@ jobs:
               echo
               printf '%s\n' "${reason}" | sed 's/^/> /'
             fi
-            if [ -s "trivy-gate-${ARCH}.txt" ]; then
+            if [ -s "trivy-report-${ARCH}.json" ] && [ -s "trivy-gate-${ARCH}.json" ]; then
               echo
-              echo '```'
-              cat "trivy-gate-${ARCH}.txt"
-              echo '```'
+              python3 security/summarize-trivy.py \
+                "trivy-report-${ARCH}.json" "trivy-gate-${ARCH}.json"
+            else
+              echo
+              echo "Finding counts unavailable: a scan did not produce JSON. See the scan logs."
             fi
           } >> "${GITHUB_STEP_SUMMARY}"
 
@@ -365,6 +371,8 @@ jobs:
           name: trivy-results-${{ matrix.arch }}
           path: |
             trivy-${{ matrix.arch }}.sarif
+            trivy-report-${{ matrix.arch }}.json
+            trivy-gate-${{ matrix.arch }}.json
             trivy-gate-${{ matrix.arch }}.txt
             release-gate-${{ matrix.arch }}.json
           if-no-files-found: warn
