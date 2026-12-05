@@ -115,6 +115,8 @@ jobs:
           sudo ln -sf "$(command -v apptainer)" /usr/local/bin/singularity
 
       - name: Build Podman image
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 build.py \
             --arch "linux/${{ matrix.arch }}" \
