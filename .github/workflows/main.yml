@@ -90,11 +90,17 @@ jobs:
             --image-name "${PODMAN_IMAGE_NAME}" \
             --repository-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
 
-      # see .trivyignore.yaml. This logs the version so we can keep track of it.
-      - name: Report npm's bundled tar version
+      # see .trivyignore.yaml. This logs the versions so we can keep track of them.
+      - name: Report npm's bundled dependency versions
         run: |
-          podman run --rm "${PODMAN_IMAGE_NAME}" \
-            node -p "'npm ' + require('/usr/local/lib/node_modules/npm/package.json').version + ' bundles tar ' + require('/usr/local/lib/node_modules/npm/node_modules/tar/package.json').version"
+          podman run --rm "${PODMAN_IMAGE_NAME}" node -e '
+            const root = "/usr/local/lib/node_modules/npm";
+            const v = (p) => require(`${root}/${p}/package.json`).version;
+            console.log(`npm ${v(".")}`);
+            for (const dep of ["tar", "glob", "minimatch"]) {
+              console.log(`  ${dep} ${v(`node_modules/${dep}`)}`);
+            }
+          '
 
       - name: Resolve installed tool versions
         if: matrix.arch == 'amd64'
