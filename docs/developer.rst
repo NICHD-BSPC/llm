@@ -28,6 +28,11 @@ container does not yet trust the enterprise certificates. See
 :doc:`certificates` for how to download a local PEM CA bundle and make it
 available via ``--certs`` or ``LLM_DEVCONTAINER_CERTS``.
 
+Container sessions run as a non-root user without ``sudo``. There is no build
+or launch option to enable passwordless sudo. Install additional system packages
+in the Dockerfile (or a derived image as root), then switch back to the non-root
+user before running agents.
+
 When running :cmd:`build.py`:
 
 - The default image name is ``llm-devcontainer``. Change it with
@@ -36,11 +41,33 @@ When running :cmd:`build.py`:
   Apple Silicon, otherwise ``linux/amd64``). Change it with ``--arch``, and
   pass the same value to :cmd:`launch.py --arch`.
 - Cache is used by default. To force a fresh rebuild, use ``--no-cache``.
-- If you do not pass explicit tool versions, the image installs the latest
-  available Claude Code, Codex, and Pi releases. To pin them, pass all three of
-  ``--claude-version``, ``--codex-version``, and ``--pi-version``.
+- Unpinned tools install their latest available release when their install
+  layer runs (use ``--no-cache`` to bypass cached installations). Pin tools
+  independently with ``--claude-version``, ``--codex-version``, ``--pi-version``,
+  and ``--omp-version``. Claude takes an exact apt package version, including
+  its Debian revision (for example, ``2.1.332-1``); OMP takes the release version
+  without the leading ``v``.
 - Certificates are only used if passed explicitly with ``--certs``;
   :cmd:`build.py` does not read ``LLM_DEVCONTAINER_CERTS``.
+- Each tool is installed by its own script in :file:`docker/`, one layer per
+  tool. The scripts run with ``bash -x`` for debugging.
+
+CI resolves the latest versions once per workflow run using
+:file:`tool_versions.py`: Claude from its stable apt repository, Codex and Pi
+from npm's ``latest`` channel, and OMP from GitHub's latest release. Both
+architectures install those exact versions and assert the installed versions
+before publishing.
+
+The ``tool-versions`` workflow artifact contains :file:`tool-versions.json`.
+Image labels ``io.github.nichd-bspc.llm.<tool>.version`` record the requested
+pins (Claude's includes the apt revision). Labels for unpinned local tools are
+empty.
+
+To resolve a manifest manually on macOS or Linux (Python standard library only):
+
+.. code-block:: bash
+
+   python3 tool_versions.py --output tool-versions.json
 
 .. tip::
 
@@ -91,7 +118,10 @@ Steps to support a new agent in the container and :file:`launch.py`:
 - If using Bedrock, add a detection method to ``Launcher._bedrock_enabled()``.
   Make up a new env var if needed
 - Pass thru ``Launcher._host_env_with_prefixes()`` if relevant
-- In :file:`.github/workflows/main.yml`, extract the tool version and add a
+- Add version resolution to :file:`tool_versions.py`, a build option to
+  :file:`build.py`, and a corresponding Dockerfile arg and version label.
+- In :file:`.github/workflows/main.yml`, pass the resolved version to both
+  architectures, assert the installed version, and add a
   ``publish_harness_tags`` call so ``<tool>-latest`` and ``<tool>-<version>``
   tags are published
 - Document credential and config files in :doc:`config-files`, add a

@@ -15,11 +15,42 @@ on:
   workflow_dispatch:
 
 jobs:
+  resolve-versions:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      versions: ${{ steps.resolve.outputs.versions }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Resolve latest harness versions
+        id: resolve
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 tool_versions.py --output tool-versions.json
+          echo "versions=$(jq -c . tool-versions.json)" >> "${GITHUB_OUTPUT}"
+
+      - name: Retain resolved version manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tool-versions
+          path: tool-versions.json
+          if-no-files-found: error
+
   # Build (and test) each architecture natively on a matching runner. arm64
   # uses GitHub's native arm64 runner so it builds at native speed instead of
   # under qemu emulation. On push/schedule each leg pushes a per-arch sha tag
   # that the publish-manifest job below stitches into a multi-arch manifest.
   build:
+    needs: resolve-versions
+    env:
+      CLAUDE_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).claude }}
+      CODEX_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).codex }}
+      PI_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).pi }}
+      OMP_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).omp }}
     strategy:
       fail-fast: false
       matrix:
@@ -39,10 +70,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
 
@@ -88,7 +119,11 @@ jobs:
           python3 build.py \
             --arch "linux/${{ matrix.arch }}" \
             --image-name "${PODMAN_IMAGE_NAME}" \
-            --repository-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+            --repository-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --claude-version "${CLAUDE_VERSION}" \
+            --codex-version "${CODEX_VERSION}" \
+            --pi-version "${PI_VERSION}" \
+            --omp-version "${OMP_VERSION}"
 
       # see .trivyignore.yaml. This logs the versions so we can keep track of them.
       - name: Report npm's bundled dependency versions
@@ -102,20 +137,19 @@ jobs:
             }
           '
 
-      - name: Resolve installed tool versions
-        if: matrix.arch == 'amd64'
+      - name: Assert installed tool versions
         run: |
           claude_version="$(podman run --rm "${PODMAN_IMAGE_NAME}" claude --version | sed -E 's/^([0-9][^ ]*).*/\1/')"
           codex_version="$(podman run --rm "${PODMAN_IMAGE_NAME}" codex --version | awk '{print $2}')"
           pi_version="$(podman run --rm "${PODMAN_IMAGE_NAME}" pi --version 2>&1 | tr -d '\r')"
           # OMP reports its version as omp/18.8.5; the slash is invalid in a registry tag.
           omp_version="$(podman run --rm "${PODMAN_IMAGE_NAME}" omp --version 2>&1 | awk 'NR == 1 { sub(/^omp\//, "", $NF); print $NF }' | tr -d '\r')"
-          {
-            echo "CLAUDE_VERSION=${claude_version}"
-            echo "CODEX_VERSION=${codex_version}"
-            echo "PI_VERSION=${pi_version}"
-            echo "OMP_VERSION=${omp_version}"
-          } >> "${GITHUB_ENV}"
+          claude_package_version="$(podman run --rm "${PODMAN_IMAGE_NAME}" dpkg-query -W -f='${Version}' claude-code)"
+          test "${claude_package_version}" = "${CLAUDE_VERSION}"
+          test "${claude_version}" = "${CLAUDE_VERSION%%-*}"
+          test "${codex_version}" = "${CODEX_VERSION}"
+          test "${pi_version}" = "${PI_VERSION}"
+          test "${omp_version}" = "${OMP_VERSION}"
 
       - name: Run Podman shell diagnostics
         run: |
@@ -184,8 +218,6 @@ jobs:
             --format docker-archive \
             "${PODMAN_IMAGE_NAME}"
 
-      # Trivy only creates reports. Findings won't fail the job Results go to
-        # the Security tab (SARIF, all severities) and the job log (table).
       #
       # Actions are pinned to full commit SHAs because trivy-action's tags were
       # force-pushed to malware before (GHSA-69fq-xp46-6x23).
@@ -337,7 +369,7 @@ jobs:
               "docker://${registry_base}:${latest_tag}"
           }
 
-          publish_harness_tags claude "${CLAUDE_VERSION}"
+          publish_harness_tags claude "${CLAUDE_VERSION%%-*}"
           publish_harness_tags codex "${CODEX_VERSION}"
           publish_harness_tags pi "${PI_VERSION}"
           publish_harness_tags omp "${OMP_VERSION}"
@@ -351,7 +383,12 @@ jobs:
   # Combine the per-arch images pushed by the build matrix into a single
   # multi-arch manifest and publish the human-readable tags.
   publish-manifest:
-    needs: build
+    needs: [resolve-versions, build]
+    env:
+      CLAUDE_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).claude }}
+      CODEX_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).codex }}
+      PI_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).pi }}
+      OMP_VERSION: ${{ fromJSON(needs.resolve-versions.outputs.versions).omp }}
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -382,13 +419,6 @@ jobs:
           podman manifest add "${manifest}" "docker://${image_base}:${sha_tag}-arm64"
           podman manifest push --all "${manifest}" "docker://${image_base}:${sha_tag}"
 
-          # Resolve tool versions from the (native amd64) image we just built.
-          amd64_ref="${image_base}:${sha_tag}-amd64"
-          CLAUDE_VERSION="$(podman run --rm "${amd64_ref}" claude --version | sed -E 's/^([0-9][^ ]*).*/\1/')"
-          CODEX_VERSION="$(podman run --rm "${amd64_ref}" codex --version | awk '{print $2}')"
-          PI_VERSION="$(podman run --rm "${amd64_ref}" pi --version 2>&1 | tr -d '\r')"
-          OMP_VERSION="$(podman run --rm "${amd64_ref}" omp --version 2>&1 | awk 'NR == 1 { sub(/^omp\//, "", $NF); print $NF }' | tr -d '\r')"
-
           # Publish each harness's "<harness>-<version>" tag and move its
           # per-harness "<harness>-latest" tag. The version tag is only pushed
           # when it does not already exist. This way, the digest behind
@@ -416,7 +446,7 @@ jobs:
               "docker://${image_base}:${latest_tag}"
           }
 
-          publish_harness_tags claude "${CLAUDE_VERSION}"
+          publish_harness_tags claude "${CLAUDE_VERSION%%-*}"
           publish_harness_tags codex "${CODEX_VERSION}"
           publish_harness_tags pi "${PI_VERSION}"
           publish_harness_tags omp "${OMP_VERSION}"

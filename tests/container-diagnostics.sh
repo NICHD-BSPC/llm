@@ -18,6 +18,16 @@ echo "HOME: $HOME"
 echo "UID: $(id -u)"
 echo "GID: $(id -g)"
 echo "Groups: $(id -Gn)"
+if [ "$(id -u)" -eq 0 ]; then
+    echo "✗ Container session is running as root"
+else
+    echo "✓ Container session is non-root"
+fi
+if command -v sudo >/dev/null 2>&1; then
+    echo "✗ sudo is installed"
+else
+    echo "✓ sudo is not installed"
+fi
 echo ""
 
 # 2. Working Directory

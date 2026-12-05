@@ -10,12 +10,19 @@ ARG NPM_VERSION=12.2.3
 ARG CLAUDE_VERSION=
 ARG CODEX_VERSION=
 ARG PI_VERSION=
+ARG OMP_VERSION=
 ARG REPOSITORY_URL=https://github.com/nichd-bspc/llm
 ARG TARGETARCH
 ARG TARGETPLATFORM
 
 LABEL org.opencontainers.image.source="${REPOSITORY_URL}" \
       org.opencontainers.image.description="LLM agent container with Claude Code, Codex, Pi, and OMP"
+
+# CI supplies all four exact versions. Empty values denote unpinned local builds.
+LABEL io.github.nichd-bspc.llm.claude.version="${CLAUDE_VERSION}" \
+      io.github.nichd-bspc.llm.codex.version="${CODEX_VERSION}" \
+      io.github.nichd-bspc.llm.pi.version="${PI_VERSION}" \
+      io.github.nichd-bspc.llm.omp.version="${OMP_VERSION}"
 
 # The following --mount... construct lets us pass in temporary secrets (here,
 # enterprise certs) at build time without letting them leak into the built
@@ -31,6 +38,7 @@ RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mit
       curl \
       fzf \
       git \
+      gpg \
       libatomic1 \
       jq \
       less \
@@ -39,7 +47,6 @@ RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mit
       procps \
       python3 \
       ripgrep \
-      sudo \
       unzip \
       vim \
       xz-utils && \
@@ -51,27 +58,7 @@ RUN sed -i 's/^# *en_US.UTF-8 UTF-8$/en_US.UTF-8 UTF-8/' /etc/locale.gen && \
 
 # Add defined user with defined uid/gid
 RUN groupadd -o --gid "${USER_GID}" "${USERNAME}" && \
-    useradd -o --uid "${USER_UID}" --gid "${USER_GID}" --create-home --shell /bin/bash "${USERNAME}" && \
-    mkdir -p /etc/sudoers.d && \
-    echo "${USERNAME} ALL=(ALL) NOPASSWD:ALL" > "/etc/sudoers.d/${USERNAME}" && \
-    chmod 0440 "/etc/sudoers.d/${USERNAME}"
-
-# Detect architecture once and store mappings for later RUN commands
-RUN case "${TARGETARCH}" in \
-    amd64) \
-      echo 'AWS_ARCH=x86_64' >> /etc/arch.env && \
-      echo 'CLAUDE_PLATFORM=linux-x64' >> /etc/arch.env && \
-      echo 'CODEX_ASSET=codex-x86_64-unknown-linux-musl.tar.gz' >> /etc/arch.env && \
-      echo 'CODEX_BINARY=codex-x86_64-unknown-linux-musl' >> /etc/arch.env && \
-      echo 'NODE_ARCH=x64' >> /etc/arch.env ;; \
-    arm64) \
-      echo 'AWS_ARCH=aarch64' >> /etc/arch.env && \
-      echo 'CLAUDE_PLATFORM=linux-arm64' >> /etc/arch.env && \
-      echo 'CODEX_ASSET=codex-aarch64-unknown-linux-musl.tar.gz' >> /etc/arch.env && \
-      echo 'CODEX_BINARY=codex-aarch64-unknown-linux-musl' >> /etc/arch.env && \
-      echo 'NODE_ARCH=arm64' >> /etc/arch.env ;; \
-    *) echo "Unsupported architecture: ${TARGETPLATFORM}/${TARGETARCH}" >&2; exit 1 ;; \
-  esac
+    useradd -o --uid "${USER_UID}" --gid "${USER_GID}" --create-home --shell /bin/bash "${USERNAME}"
 
 # Various env vars
 ENV DEVCONTAINER=true \
@@ -87,66 +74,40 @@ ENV DEVCONTAINER=true \
     # Claude Code complains if this is not in the PATH \
     PATH="$PATH:/home/${USERNAME}/.local/bin"
 
+# Each tool is installed by its own script in docker/ and in its own layer, so
+# a failure names the step that broke (the scripts run under bash with xtrace)
+# and a cached local build only redoes the steps after the one that changed.
+# Order is roughly least to most frequently updated.
 RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mitm_ca_bundle.pem,mode=0444 \
-  APT_HTTPS_OPTS="$(if [ -f /run/secrets/mitm_ca_bundle.pem ]; then printf '%s' '-o Acquire::https::CaInfo=/run/secrets/mitm_ca_bundle.pem'; fi)" && \
-  export CURL_CA_BUNDLE="${CURL_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}" && \
-  if [ -f /run/secrets/mitm_ca_bundle.pem ]; then CURL_CA_BUNDLE=/run/secrets/mitm_ca_bundle.pem; fi && \
-  export CURL_CA_BUNDLE && \
-  . /etc/arch.env && \
-  \
-  # Install Node.js from the official upstream tarball. \
-  NODE_DISTRO="node-v${NODE_VERSION}-linux-${NODE_ARCH}" && \
-  NODE_TARBALL="${NODE_DISTRO}.tar.xz" && \
-  curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt" -o /tmp/SHASUMS256.txt && \
-  curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/${NODE_TARBALL}" -o /tmp/node.tar.xz && \
-  EXPECTED_SHA256="$(awk -v tarball="${NODE_TARBALL}" '$2 == tarball { print $1 }' /tmp/SHASUMS256.txt)" && \
-  test -n "${EXPECTED_SHA256}" && \
-  echo "${EXPECTED_SHA256}  /tmp/node.tar.xz" | sha256sum -c - && \
-  tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner && \
-  rm -f /tmp/SHASUMS256.txt /tmp/node.tar.xz && \
-  \
-  # Update npm to pinned version \
-  npm install -g npm@${NPM_VERSION} && \
-  \
-  # Install AWS CLI v2. \
-  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" -o /tmp/awscliv2.zip && \
-  cd /tmp && unzip -q awscliv2.zip && \
-  ./aws/install --bin-dir /usr/local/bin --install-dir /usr/local/aws-cli --update && \
-  rm -rf /tmp/aws /tmp/awscliv2.zip && \
-  \
-  # Claude Code installation method from official docs \
-  install -d -m 0755 /etc/apt/keyrings && \
-  curl -fsSL https://downloads.claude.ai/keys/claude-code.asc \
-    -o /etc/apt/keyrings/claude-code.asc && \
-  echo "deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main" \
-    | tee /etc/apt/sources.list.d/claude-code.list && \
-  apt-get ${APT_HTTPS_OPTS} update && apt-get ${APT_HTTPS_OPTS} install -y --no-install-recommends claude-code && \
-  \
-  # Codex installation from official docs \
-  npm i -g @openai/codex && \
-  \
-  # This finds the codex npm package and puts it in a stable location that we \
-  # can use in launch.py to handle the codex daemon, making sure it's running \
-  # the same version as the version of Codex we just installed.
-  CODEX_PACKAGE="$(find /usr/local/lib/node_modules/@openai/codex -name codex-package.json -print -quit)" && \
-  test -n "${CODEX_PACKAGE}" && \
-  ln -s "$(dirname "${CODEX_PACKAGE}")" /opt/codex-daemon && \
-  \
-  # Pi installation from official docs \
-  npm install -g @earendil-works/pi-coding-agent && \
-  \
-  # OMP installation from the latest GitHub release \
-  OMP_ASSET="omp-linux-${NODE_ARCH}" && \
-  OMP_RELEASE="$(curl -fsSL --connect-timeout 10 --max-time 60 https://api.github.com/repos/can1357/oh-my-pi/releases/latest)" && \
-  OMP_URL="$(printf '%s' "${OMP_RELEASE}" | jq -er --arg asset "${OMP_ASSET}" '.assets[] | select(.name == $asset) | .browser_download_url')" && \
-  OMP_SHA256="$(printf '%s' "${OMP_RELEASE}" | jq -er --arg asset "${OMP_ASSET}" '.assets[] | select(.name == $asset) | .digest | sub("^sha256:"; "")')" && \
-  curl -fsSL --connect-timeout 10 --speed-limit 1024 --speed-time 30 "${OMP_URL}" -o /tmp/omp && \
-  echo "${OMP_SHA256}  /tmp/omp" | sha256sum -c - && \
-  install -m 0755 /tmp/omp /usr/local/bin/omp && \
-  rm -f /tmp/omp && \
-  \
-  # Clean up npm cache \
-  rm -r /home/${USERNAME}/.npm
+    --mount=type=bind,source=docker/common.sh,target=/tmp/build/common.sh \
+    --mount=type=bind,source=docker/install-node.sh,target=/tmp/build/install-node.sh \
+    bash /tmp/build/install-node.sh
+
+RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mitm_ca_bundle.pem,mode=0444 \
+    --mount=type=bind,source=docker/common.sh,target=/tmp/build/common.sh \
+    --mount=type=bind,source=docker/install-aws.sh,target=/tmp/build/install-aws.sh \
+    --mount=type=bind,source=keys/aws-cli.asc,target=/tmp/aws-cli.asc \
+    bash /tmp/build/install-aws.sh
+
+RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mitm_ca_bundle.pem,mode=0444 \
+    --mount=type=bind,source=docker/common.sh,target=/tmp/build/common.sh \
+    --mount=type=bind,source=docker/install-claude.sh,target=/tmp/build/install-claude.sh \
+    bash /tmp/build/install-claude.sh
+
+RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mitm_ca_bundle.pem,mode=0444 \
+    --mount=type=bind,source=docker/common.sh,target=/tmp/build/common.sh \
+    --mount=type=bind,source=docker/install-codex.sh,target=/tmp/build/install-codex.sh \
+    bash /tmp/build/install-codex.sh
+
+RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mitm_ca_bundle.pem,mode=0444 \
+    --mount=type=bind,source=docker/common.sh,target=/tmp/build/common.sh \
+    --mount=type=bind,source=docker/install-pi.sh,target=/tmp/build/install-pi.sh \
+    bash /tmp/build/install-pi.sh
+
+RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mitm_ca_bundle.pem,mode=0444 \
+    --mount=type=bind,source=docker/common.sh,target=/tmp/build/common.sh \
+    --mount=type=bind,source=docker/install-omp.sh,target=/tmp/build/install-omp.sh \
+    bash /tmp/build/install-omp.sh
 
 RUN mkdir -p \
       /workspace \
