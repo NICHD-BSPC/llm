@@ -15,7 +15,7 @@ vulnerabilities:
   - id: CVE-2026-140248
     paths:
       - "usr/local/lib/node_modules/npm/node_modules/tar/package.json"
-    expired_at: 2026-12-02
+    expired_at: 2026-03-05
     statement: >
       Upstream: npm's bundled node-tar, fixed in
       tar 8.0.0, which no npm release bundles yet. POSITIVE CONTROL FOR EXPIRATION
