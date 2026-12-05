@@ -5,7 +5,7 @@ ARG USERNAME=devuser
 ARG USER_UID=1000
 ARG USER_GID=1000
 ARG DEBIAN_FRONTEND=noninteractive
-ARG NODE_VERSION=26.5.0
+ARG NODE_VERSION=26.14.0
 ARG NPM_VERSION=12.2.3
 ARG CLAUDE_VERSION=
 ARG CODEX_VERSION=
@@ -23,6 +23,7 @@ LABEL org.opencontainers.image.source="${REPOSITORY_URL}" \
 RUN --mount=type=secret,id=mitm_ca_bundle,required=false,target=/run/secrets/mitm_ca_bundle.pem,mode=0444 \
     APT_HTTPS_OPTS="$(if [ -f /run/secrets/mitm_ca_bundle.pem ]; then printf '%s' '-o Acquire::https::CaInfo=/run/secrets/mitm_ca_bundle.pem'; fi)" && \
     apt-get ${APT_HTTPS_OPTS} update && \
+    apt-get upgrade -y && \
     apt-get ${APT_HTTPS_OPTS} install -y --no-install-recommends \
       bash \
       bubblewrap \
