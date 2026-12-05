@@ -43,17 +43,8 @@ def build_image(
         "--platform",
         arch,
     ]
-    if tool_versions is not None:
-        cmd.extend(
-            [
-                "--build-arg",
-                f"CLAUDE_VERSION={tool_versions['claude']}",
-                "--build-arg",
-                f"CODEX_VERSION={tool_versions['codex']}",
-                "--build-arg",
-                f"PI_VERSION={tool_versions['pi']}",
-            ]
-        )
+    for tool, version in (tool_versions or {}).items():
+        cmd.extend(["--build-arg", f"{tool.upper()}_VERSION={version}"])
     if certs_path is not None:
         certs_path = certs_path.expanduser().resolve()
         if not certs_path.is_file():
@@ -117,17 +108,22 @@ def build_parser():
     parser.add_argument(
         "--claude-version",
         default=None,
-        help="Claude Code version to embed in the image metadata and install",
+        help="Exact Claude Code apt package version to install and label (default: latest)",
     )
     parser.add_argument(
         "--codex-version",
         default=None,
-        help="Codex version to embed in the image metadata and install",
+        help="Codex version to install and label (default: latest)",
     )
     parser.add_argument(
         "--pi-version",
         default=None,
-        help="Pi version to embed in the image metadata and install",
+        help="Pi version to install and label (default: latest)",
+    )
+    parser.add_argument(
+        "--omp-version",
+        default=None,
+        help="OMP release version without the v prefix to install and label (default: latest)",
     )
     return parser
 
@@ -135,24 +131,11 @@ def build_parser():
 def main(argv=None):
     args = build_parser().parse_args(argv)
     no_cache_args = ["--no-cache"] if args.no_cache else []
-    provided_versions = (
-        args.claude_version or None,
-        args.codex_version or None,
-        args.pi_version or None,
-    )
-
-    if all(provided_versions):
-        tool_versions = {
-            "claude": args.claude_version,
-            "codex": args.codex_version,
-            "pi": args.pi_version,
-        }
-    elif any(provided_versions):
-        raise SystemExit(
-            "--claude-version, --codex-version, and --pi-version must be provided together"
-        )
-    else:
-        tool_versions = None
+    tool_versions = {
+        tool: version
+        for tool in ("claude", "codex", "pi", "omp")
+        if (version := getattr(args, f"{tool}_version"))
+    }
 
     build_image(
         args.image_name,

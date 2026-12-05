@@ -10,12 +10,19 @@ ARG NPM_VERSION=12.2.3
 ARG CLAUDE_VERSION=
 ARG CODEX_VERSION=
 ARG PI_VERSION=
+ARG OMP_VERSION=
 ARG REPOSITORY_URL=https://github.com/nichd-bspc/llm
 ARG TARGETARCH
 ARG TARGETPLATFORM
 
 LABEL org.opencontainers.image.source="${REPOSITORY_URL}" \
       org.opencontainers.image.description="LLM agent container with Claude Code, Codex, Pi, and OMP"
+
+# CI supplies all four exact versions. Empty values denote unpinned local builds.
+LABEL io.github.nichd-bspc.llm.claude.version="${CLAUDE_VERSION}" \
+      io.github.nichd-bspc.llm.codex.version="${CODEX_VERSION}" \
+      io.github.nichd-bspc.llm.pi.version="${PI_VERSION}" \
+      io.github.nichd-bspc.llm.omp.version="${OMP_VERSION}"
 
 # The following --mount... construct lets us pass in temporary secrets (here,
 # enterprise certs) at build time without letting them leak into the built
