@@ -371,9 +371,8 @@ jobs:
         if: github.event_name != 'pull_request'
         run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login "${{ env.REGISTRY }}" -u "${{ github.actor }}" --password-stdin
 
-      # Push this architecture under a temporary per-arch sha tag. The
-      # publish-manifest job will combine these into the final multi-arch
-      # manifest.
+      # Push this architecture under a per-arch sha tag. The publish-manifest
+      # job will combine these into the final multi-arch manifest.
       - name: Push per-arch Podman image
         if: github.event_name != 'pull_request'
         run: |
@@ -623,38 +622,4 @@ jobs:
                 "docker://${base}:${sha_tag}" \
                 "docker://${base}:latest"
             fi
-          done
-
-  # The per-arch sha tags are only used for building the manifest above. The
-  # manifest references the underlying images by digest (not by these tags),
-  # so deleting the tags is safe and keeps the package tag list clean.
-  #
-  # This is its own job so it also runs when publish-manifest is skipped -- for
-  # example when one arch fails after the other has already pushed its
-  # per-arch tag.
-  cleanup-arch-tags:
-    needs: [build, publish-manifest]
-    if: always() && github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
-    permissions:
-      packages: write
-
-    steps:
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y skopeo
-
-      - name: Log in to GitHub Container Registry
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | skopeo login "${{ env.REGISTRY }}" -u "${{ github.actor }}" --password-stdin
-
-      - name: Clean up temporary per-arch SHA tags
-        run: |
-          repo_lc="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
-          image_base="${{ env.REGISTRY }}/${repo_lc}"
-          sha_tag="sha-${GITHUB_SHA}"
-          for arch in amd64 arm64; do
-            ref="docker://${image_base}:${sha_tag}-${arch}"
-            echo "Deleting ${ref}"
-            skopeo delete "${ref}" || echo "warning: could not delete ${ref}"
           done
