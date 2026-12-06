@@ -277,13 +277,17 @@ e.g., by running :ref:`refresh`.
 - Defaults to automatically pulling the latest container for the launched
   harness, published by this repo to GitHub Container Registry
   (https://ghcr.io/nichd-bspc/llm). Each harness has its own ``latest`` tag
-  (``codex-latest``, ``claude-latest``, ``pi-latest``, and ``omp-latest``) that
-  only moves when that harness changes version, so you don't pull a fresh image
-  every day if the harness is unchanged. The ``shell`` subcommand uses the
-  overall ``latest`` tag though, so that will change every day. Use ``--tag``
-  to pick a different tag (e.g. ``--tag latest`` for the latest overall image, or
-  ``--tag codex-0.125.0`` to pin a version), or ``--image-name`` / ``--sif-path``
-  for full control.
+  (``codex-latest``, ``claude-latest``, ``pi-latest``, and ``omp-latest``).
+  This tag moves when the harness releases a new version or its image reaches
+  the staleness threshold (see :doc:`running-containers`). The ``shell`` subcommand uses
+  the overall ``latest`` tag, which changes every day. To pick a different tag,
+  use ``--tag`` (for example, ``--tag latest`` for the latest overall image, or
+  ``--tag codex-0.125.0`` to fix the harness version; periodic refreshes still
+  apply). For full control, use ``--image-name`` or ``--sif-path``. To keep the
+  image contents unchanged, use a digest. With
+  Podman, the launcher pulls when the registry has a different image than the
+  local one (``podman run --pull=newer``). When you are offline, it uses the
+  local image.
 - By default, mounts the current working directory and only the
   credential/config paths relevant to the called tool
 
@@ -649,8 +653,14 @@ To stay on the published images but choose a different tag, use ``--tag``:
    # use the latest overall image instead of the per-harness latest
    launch.py --tag latest codex
 
-   # pin a specific harness version
+   # fix the harness version (periodic refreshes still apply)
    launch.py --tag codex-0.125.0 codex
+
+   # fix the image contents (use a registry digest)
+   launch.py --backend podman --image-name ghcr.io/nichd-bspc/llm@sha256:… codex
+
+   # refresh an existing local Podman image
+   launch.py --backend podman --pull codex
 
 Other options:
 
@@ -659,6 +669,8 @@ Other options:
 - ``--arch``: Podman platform (default: the host architecture, e.g.
   ``linux/arm64`` on Apple Silicon). Must match an architecture the image was
   built for.
+- ``--pull``: always pull the image before launch (Podman only). Without it,
+  Podman pulls only when the registry has a different image.
 - ``--verbose``: show more output, including credential mount status.
 
 See :cmd:`launch.py -h codex` for the full list.
@@ -782,12 +794,13 @@ followed, and pulled paths are checked before starting the container.
 ``build.py``
 ------------
 
-Builds the local Podman image.
+Builds a local Podman image.
 
 - Builds a Podman image from this repo's :file:`Dockerfile`
 - Supports ``--no-cache``, ``--dry-run``, ``--image-name``, ``--arch``,
-  ``--certs``, ``--repository-url``, and (all together)
-  ``--claude-version`` / ``--codex-version`` / ``--pi-version``
+  ``--certs``, ``--repository-url``, and these options to fix the version of
+  each harness: ``--claude-version``, ``--codex-version``, ``--pi-version``,
+  and ``--omp-version``
 
 .. code-block:: bash
 

@@ -1,7 +1,7 @@
 Amazon Bedrock keys
 ===================
 
-Claude Code and Pi normally use the AWS SDK with either the managed
+Claude Code, Pi, and OMP normally use the AWS SDK with either the managed
 ``llm-export`` profile, an explicitly selected AWS profile, or explicit static
 access keys. A Bedrock bearer token is a separate authentication mechanism for
 clients that do not use the AWS SDK profile chain. You can use the examples at

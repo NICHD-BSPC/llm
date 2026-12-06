@@ -5,7 +5,7 @@ Codex and Claude Code are closely tied to OpenAI and
 Anthropic respectively. In contrast,
 `Pi <https://github.com/earendil-works/pi/tree/main/packages/coding-agent>`__
 and `OMP <https://github.com/can1357/oh-my-pi>`__ (Oh My Pi) are agnostic to
-model. Pi is a minimal harness; OMP is sort of the opposite.
+model. Pi is a minimal harness; OMP is the opposite: it has many more built-in features.
 
 
 **Prerequisites:** Here we assume that you can successfully run :cmd:`launch.py
@@ -102,5 +102,13 @@ the remote and launch:
    You know it's working when :cmd:`launch.py pi` or :cmd:`launch.py omp`
    starts, :cmd:`/model` lists Bedrock (and optionally ``openai-codex``)
    models, and a prompt gets a response.
+
+Step 5. Routine usage
+---------------------
+
+Bedrock credentials expire every hour. When they expire, run :ref:`refresh`
+(add ``--remote`` if necessary) and send your prompt again. See
+:ref:`ts-credentials-expired`. For ChatGPT Enterprise credentials in Pi and
+OMP, see :ref:`pi-auth-reload` and its note about OMP.
 
 See :ref:`config-pi` and :ref:`config-omp` for configuration.

@@ -935,6 +935,19 @@ class SensitiveEnvironmentTests(unittest.TestCase):
             self.assertIn("unsupported newline", error.call_args.args[0])
 
 
+class PodmanPullPolicyTests(unittest.TestCase):
+    def pull_policy(self, *options):
+        args = launch.parse_args(["--backend", "podman", *options, "codex"])
+        command = launch.Launcher(args).backend.build_command({"HOME": "/home/devuser"}, [], ["codex"])
+        return command[command.index("--pull") + 1]
+
+    def test_default_pulls_newer(self):
+        self.assertEqual(self.pull_policy(), "newer")
+
+    def test_pull_option_pulls_always(self):
+        self.assertEqual(self.pull_policy("--pull"), "always")
+
+
 class ImageTagResolutionTests(unittest.TestCase):
     def parse(self, *argv):
         return launch.parse_args(list(argv))
@@ -984,6 +997,18 @@ class ImageTagResolutionTests(unittest.TestCase):
         self.assertEqual(
             args.sif_path, f"{launch.DEFAULT_SINGULARITY_IMAGE}:pi-latest"
         )
+
+    def test_digest_reference_is_not_mistaken_for_tag(self):
+        for reference in ("ghcr.io/example/image@sha256:abc", "localhost:5000/image@sha256:abc"):
+            self.assertEqual(launch.split_image_tag(reference), (reference.split("@")[0], None))
+            args = self.parse("--backend", "podman", "--image-name", reference, "codex")
+            self.assertEqual(args.image_name, reference)
+            args = self.parse("--image-name", reference, "--tag", "latest", "codex")
+            self.assertEqual(args.image_name, reference.split("@")[0] + ":latest")
+
+    def test_tag_and_digest_reference_with_explicit_tag(self):
+        args = self.parse("--image-name", "example/image:old@sha256:abc", "--tag", "new", "codex")
+        self.assertEqual(args.image_name, "example/image:new")
 
     def test_local_sif_path_left_untouched(self):
         args = self.parse("--backend", "singularity", "--sif-path", "/tmp/llm.sif", "pi")

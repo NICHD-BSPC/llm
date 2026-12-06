@@ -6,8 +6,8 @@ The committing author is entirely responsible and accountable for the entirety
 of their commits.
 
 Claude Code, Codex, Pi, and OMP harnesses using Sonnet 4.6, Opus 4.6, Opus 4.7,
-Opus 5.5, GPT
-5.4, GPT 6 Sol, and GPT 6 Luna were used in the following ways:
+Opus 5.5, GPT 5.4, GPT 6 Sol, GPT 6.1 Sol, and GPT 6 Luna were used in the
+following ways:
 
 - Sketching out initial ideas for launch.py
 - Converting an earlier functional based approach of launch.py to an object-oriented
@@ -30,3 +30,6 @@ Opus 5.5, GPT
   reviewed and edited. *All* agentsview tests were completely written by AI.
 - Isolating the Codex daemon per container (pointing it at the image's CLI
   build), with its documentation and regression tests.
+- Deciding on a mechanism for security scanning with Trivy, handling the CI
+  updates needed to support the "gating" and exemption process.
+- Rewiring the CI to handle moving tags periodically

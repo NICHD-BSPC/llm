@@ -30,7 +30,7 @@ Without a container, agent tools generally have read access to the entire host
 filesystem. If you have PII or sensitive information anywhere on the system, it
 could potentially be exposed to agents.
 
-Codex and Claude Code both support sandboxing. Pi and omp do not. Even with
+Codex and Claude Code both support sandboxing. Pi and OMP do not. Even with
 a sandbox, the configuration of sandboxes can be finicky, and varies by
 harness. In practice, using a sandbox still requires vigilant monitoring of the
 model's requests and careful management of allow/deny lists in respective
@@ -114,11 +114,12 @@ When this happens on code in the ``main`` branch, both images are pushed to the
 
 GitHub Actions publishes the Podman image to GHCR with these tags:
 
-- ``sha-<git sha>`` for every build
+- ``sha-<git sha>`` points to the latest build of that commit. It can change.
 - ``claude-<version>``, ``codex-<version>``, ``pi-<version>``, and
-  ``omp-<version>`` pinning each harness to a specific version
+  ``omp-<version>`` are moving aliases. They point to the newest refreshed
+  build of that version.
 - ``claude-latest``, ``codex-latest``, ``pi-latest``, and ``omp-latest``
-  pointing at the newest build for each harness
+  point to the newest build for each harness
 - ``latest`` (the newest overall build) on ``main``
 
 The Singularity (SIF) image is published to the ``-sif`` GHCR package with the
@@ -127,30 +128,37 @@ same set of tags.
 ``latest`` tags
 ~~~~~~~~~~~~~~~
 
-Because the images are rebuilt daily, the overall ``latest`` tag changes every
-day even when nothing you care about has changed. To avoid forcing a fresh
-image pull every new day you run ``launch.py``, the workflow keeps the
-per-harness ``*-latest`` tags stable:
+The GitHub Actions workflow rebuilds the images every day. The overall
+``latest`` tag follows each successful build on ``main``. The per-harness
+``<harness>-latest`` and ``<harness>-<version>`` aliases move in two cases:
 
-- A ``<harness>-<version>`` tag is only pushed the first time that version is
-  seen. If it already exists in the registry, it is left untouched.
-- ``<harness>-latest`` points to the ``<harness>-<version>`` tag of the built
-  harness version (in practice, this is always the latest), so its digest only
-  moves when that harness's version actually changes.
+- A new harness version is released.
+- The image behind the alias becomes "stale" (here, no harness version updates
+  in more than 1 week)
 
-This is why :ref:`launch` defaults to the per-harness ``*-latest`` tag for the
-harness you run (e.g. ``codex-latest`` for :cmd:`codex`): you only re-pull when
-your harness has a new version, not every day.
+The threshold is set by ``ALIAS_REFRESH_DAYS`` in :file:`.ci/publish_tags.py`.
+Successful daily builds refresh these aliases once that threshold is reached,
+so system packages are updated even without a new harness release. To ship an
+urgent fix immediately, a maintainer can select ``refresh_aliases`` on a manual
+workflow run.
 
-There is a trade-off here. If there's a new claude version, but codex didn't
-change, the image with the new claude version gets other system libraries
-updated as well. But the still-the-same codex version does not. So the codex
-version would be the latest for codex, but might have "stale" system libraries.
+:ref:`launch` uses the per-harness alias by default (for example,
+``codex-latest``). Therefore, you must pull a new image when the staleness
+threshold is reached or a harness releases a new version. With Podman, the launcher does this
+for you: it runs ``podman run --pull=newer``, which pulls when the registry has
+a different image than the local one. When you are offline, Podman uses the
+local image. To pull every time, use ``--pull``.
 
-In practice, these harnesses update very frequently (it's uncommon to go a week
-without an update!), so the system libraries are not expected to get stale. You
-can always pass ``--tag latest`` to :ref:`launch` to always use the newest
-overall image instead.
+To use the daily build, use ``--tag latest``. With Podman, add ``--pull`` to
+refresh a local copy. A version tag such as ``codex-0.125.0`` fixes the harness
+version but not the image contents. To get reproducible contents, use a
+registry digest, for example::
+
+   launch.py --backend podman --image-name ghcr.io/nichd-bspc/llm@sha256:… codex
+   launch.py --backend singularity --sif-path oras://ghcr.io/nichd-bspc/llm-sif@sha256:… codex
+
+For Singularity, you can also use a downloaded local SIF. ``--pull`` works
+only with Podman. Singularity manages its own registry cache.
 
 The GitHub Actions container workflow builds native ``linux/amd64`` and
 ``linux/arm64`` images and publishes them under a single multi-arch tag, so

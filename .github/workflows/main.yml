@@ -24,6 +24,10 @@ on:
         description: Why the gate is being overridden (required with release_override)
         type: string
         default: ''
+      refresh_aliases:
+        description: Refresh harness aliases now regardless of image age
+        type: boolean
+        default: false
 
 jobs:
   # Preliminary tasks: get the current versions of tools and do some linting.
@@ -67,6 +71,53 @@ jobs:
           name: tool-versions
           path: tool-versions.json
           if-no-files-found: error
+
+  # Preview tags independently of the builds, which we can do because we have
+  # versions from the resolve-versions job above.
+  preview-tags:
+    if: github.event_name == 'pull_request'
+    needs: resolve-versions
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Install skopeo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+
+      - name: Preview tag moves after merge
+        env:
+          VERSIONS: ${{ needs.resolve-versions.outputs.versions }}
+        run: |
+          {
+            echo '## Tags that would move after successful merge (preview only)'
+            echo
+            echo
+          } >> "${GITHUB_STEP_SUMMARY}"
+          repo_lc="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          options=()
+          if [ "${GITHUB_BASE_REF}" = main ]; then options+=(--main); fi
+          for harness in claude codex pi omp; do
+            version="$(jq -r --arg harness "${harness}" '.[$harness]' <<< "${VERSIONS}")"
+            if [ "${harness}" = claude ]; then version="${version%%-*}"; fi
+            options+=(--version "${harness}=${version}")
+          done
+          run_date="$(date -u +%F)"
+          for base in "${REGISTRY}/${repo_lc}" "${REGISTRY}/${repo_lc}-sif"; do
+
+            python3 .ci/publish_tags.py \
+              --registry-base "${base}" \
+              --source-ref "${base}:sha-${GITHUB_SHA}" \
+              --run-date "${run_date}" \
+              --dry-run --summary-file "${GITHUB_STEP_SUMMARY}" \
+              "${options[@]}"
+
+          done
 
   build:
     needs: resolve-versions
@@ -558,6 +609,9 @@ jobs:
       packages: write
 
     steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -567,6 +621,9 @@ jobs:
         run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login "${{ env.REGISTRY }}" -u "${{ github.actor }}" --password-stdin
 
       - name: Publish multi-arch manifest and tags
+        env:
+          # inputs.refresh_aliases is from a manual override in the interface
+          REFRESH_ALIASES: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_aliases }}
         run: |
           repo_lc="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           image_base="${{ env.REGISTRY }}/${repo_lc}"
@@ -582,44 +639,24 @@ jobs:
           podman manifest add "${manifest}" "docker://${image_base}:${sha_tag}-arm64"
           podman manifest push --all "${manifest}" "docker://${image_base}:${sha_tag}"
 
-          # Publish each harness's "<harness>-<version>" tag and move its
-          # per-harness "<harness>-latest" tag, in repository $1 (the OCI
-          # image or the SIF). The version tag is only pushed when it does
-          # not already exist. This way, the digest behind "<harness>-latest"
-          # stays stable across daily rebuilds when that harness's version is
-          # unchanged, so users aren't forced to pull a fresh image every day.
-          # Copies are server-side and use "--all" so OCI tags have both
-          # architectures.
-          publish_harness_tags() {
-            base="$1"
-            harness="$2"
-            version="$3"
-            version_tag="${harness}-${version}"
-            latest_tag="${harness}-latest"
-            if skopeo inspect --raw "docker://${base}:${version_tag}" >/dev/null 2>&1; then
-              echo "${base}: version tag ${version_tag} already exists; reusing its digest for ${latest_tag}"
-              source_ref="${base}:${version_tag}"
-            else
-              echo "${base}: publishing new version tag ${version_tag}"
-              skopeo copy --all \
-                "docker://${base}:${sha_tag}" \
-                "docker://${base}:${version_tag}"
-              source_ref="${base}:${sha_tag}"
-            fi
-            skopeo copy --all \
-              "docker://${source_ref}" \
-              "docker://${base}:${latest_tag}"
-          }
-
+          # Copy the build to its tags in the OCI repository and in the SIF
+          # repository. .ci/publish_tags.py decides which tags move. The
+          # harness aliases (for example codex-latest) move when the version
+          # is new or when its image reaches ALIAS_REFRESH_DAYS.
+          # refresh_aliases on a manual workflow run (--force) moves them
+          # regardless.
+          options=()
+          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then options+=(--main); fi
+          if [ "${REFRESH_ALIASES}" = "true" ]; then options+=(--force); fi
+          run_date="$(date -u +%F)"
           for base in "${image_base}" "${sif_base}"; do
-            publish_harness_tags "${base}" claude "${CLAUDE_VERSION%%-*}"
-            publish_harness_tags "${base}" codex "${CODEX_VERSION}"
-            publish_harness_tags "${base}" pi "${PI_VERSION}"
-            publish_harness_tags "${base}" omp "${OMP_VERSION}"
-
-            if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
-              skopeo copy --all \
-                "docker://${base}:${sha_tag}" \
-                "docker://${base}:latest"
-            fi
+            python3 .ci/publish_tags.py \
+              --registry-base "${base}" \
+              --source-ref "${base}:${sha_tag}" \
+              --version "claude=${CLAUDE_VERSION%%-*}" \
+              --version "codex=${CODEX_VERSION}" \
+              --version "pi=${PI_VERSION}" \
+              --version "omp=${OMP_VERSION}" \
+              --run-date "${run_date}" \
+              "${options[@]}"
           done

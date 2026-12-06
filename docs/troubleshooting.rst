@@ -108,8 +108,16 @@ The default image is pulled automatically on first use. If you specified
 a custom ``--image-name``, make sure you have either built it locally with
 :ref:`build` or that it is available on the registry.
 
-In some cases, you may need to do an explicit :cmd:`podman pull` to get Podman
-to recognize the latest image. Pull the tag for the harness you are launching
+The default harness aliases refresh when a new version is released or their
+images reach the staleness threshold (if the builds succeed; see
+:doc:`running-containers`). :cmd:`launch.py` runs ``podman run --pull=newer``,
+so Podman pulls a changed image automatically. To force a pull,
+use ``launch.py --backend podman --pull codex``. Version tags such as
+``codex-0.125.0`` also move in these periodic refreshes. To keep the image contents
+unchanged, use a digest (for example ``--image-name
+ghcr.io/nichd-bspc/llm@sha256:…``).
+
+You can also pull the tag for the harness you are launching
 (``codex-latest``, ``claude-latest``, ``pi-latest``, or ``omp-latest``), or
 ``latest`` if you use :cmd:`launch.py --tag latest` or :cmd:`launch.py shell`:
 
@@ -422,6 +430,8 @@ interactively:
 This mounts credentials for all agents and drops you into a bash shell
 inside the container, where you can inspect the environment directly.
 
+.. _ts-claude:
+
 Claude Code-specific issues
 ---------------------------
 
@@ -460,6 +470,8 @@ Claude Code-specific issues
   *automatically copy* text that you select. If you are used to other text
   selection mechanisms (like tmux), you can use :cmd:`/config` and change *Copy
   on select* to *false*. This will add a new entry in :file:`~/.claude.json`.
+
+.. _ts-codex:
 
 Codex-specific issues
 ---------------------
