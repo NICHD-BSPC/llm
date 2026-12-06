@@ -2,6 +2,7 @@
 Run the unit tests with:
 
 ```bash
+python -m pip install PyYAML
 python -m unittest discover -s tests
 ```
 
@@ -18,6 +19,6 @@ tests/run-diagnostics.sh shell singularity
 ```
 
 For Claude or shell Bedrock diagnostics, enable Bedrock in the host environment
-or pass ``-e CLAUDE_CODE_USE_BEDROCK=1``. AWS settings should come from the
-host environment or from explicit ``-e AWS_PROFILE=...`` and
-``-e AWS_REGION=...`` overrides.
+or pass `-e CLAUDE_CODE_USE_BEDROCK=1`. AWS settings should come from the
+host environment or from explicit `-e AWS_PROFILE=...` and
+`-e AWS_REGION=...` overrides.

@@ -14,7 +14,7 @@ Getting started: Codex
    Later, once Codex is up and running, you can explore using AWS Bedrock with
    Claude Code or Pi harnesses.
 
-Step 1: Codex locally ("native" installation)
+Step 1. Codex locally ("native" installation)
 ---------------------------------------------
 
 The minimal first step is to confirm that the Codex CLI works locally, without
@@ -54,7 +54,7 @@ needs to be set up because we need to use it when refreshing login credentials.
    <https://developers.openai.com/codex/auth#fallback-authenticate-locally-and-copy-your-auth-cache>`__
    for more.
 
-Step 2: Codex locally (podman container)
+Step 2. Codex locally (podman container)
 ----------------------------------------
 
 Running Codex natively as above still can allow read access to your entire
@@ -99,7 +99,7 @@ above, do the following:
      repo, which already has Codex installed
    - Podman started up the image to create a container
    - During this creation process, we automatically mounted the current working
-     directory into the container (done automatically by default by the launch script)
+     directory into the container (the launcher does this by default)
    - We also automatically mounted your :file:`~/.codex` directory (which
      contains :file:`auth.json`) into the container so that the isolated Codex
      instance in the container could log in (also done by the launch script).
@@ -135,7 +135,7 @@ above, do the following:
    For other connection issues, see :doc:`troubleshooting`.
 
 
-Step 3: Remote Codex (Singularity)
+Step 3. Remote Codex (Singularity)
 ----------------------------------
 
 Next, we'll run Codex on a remote system (like NIH's Biowulf HPC).
@@ -198,12 +198,12 @@ Next, we'll run Codex on a remote system (like NIH's Biowulf HPC).
      your *entire* home directory, mounted :file:`~/.codex` into the container
      (which includes the ``auth.json`` credentials), and started Codex.
 
-Step 4: Configure Codex
+Step 4. Configure Codex
 -----------------------
 
 See :ref:`config-codex` for configuration.
 
-Step 5: Routine usage
+Step 5. Routine usage
 ---------------------
 
 Periodically, your credentials stored in :file:`~/.codex/auth.json` will
@@ -223,6 +223,9 @@ the `images page
 pass ``--tag`` to choose a tag without retyping the full image name, e.g.
 ``--tag latest`` to use the latest overall image, or ``--tag codex-0.125.0`` to
 pin a version.
+
+Next steps
+----------
 
 **From these docs:**
 

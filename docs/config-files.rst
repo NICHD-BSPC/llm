@@ -201,6 +201,27 @@ credentials cannot shadow the profile's provider. Explicit static credentials
 supplied with ``--env`` are a separate supported mode and take precedence over
 profile auto-selection.
 
+.. _config-pi:
+
+Configure Pi
+------------
+
+See :doc:`getting-started-pi` for initial setup.
+
+- :file:`~/.pi`: Config, skills, extensions, persistent state directory.
+  **Mounted into containers running Pi.**
+- :file:`~/.pi/agent/auth.json`: ChatGPT Enterprise credentials in Pi's
+  format. :ref:`refresh` converts it from :file:`~/.codex/auth.json`. Pi reads
+  it only at startup, unless you install the
+  :ref:`auth-reload <pi-auth-reload>` extension.
+- :file:`~/.pi/agent/extensions`: Pi extensions, such as
+  :file:`tools/reload-auth.ts` from this repo.
+
+To enable Bedrock, set ``PI_USE_BEDROCK=1``. Pi uses the same AWS credentials
+as Claude Code (see :ref:`config-aws-export`).
+
+For more information, see `Pi settings <https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/settings.md>`__.
+
 .. _config-omp:
 
 Configure OMP
@@ -240,15 +261,3 @@ settings variables from the host.
 See `OMP settings <https://github.com/can1357/oh-my-pi/blob/main/docs/settings.md>`__,
 `OMP providers <https://github.com/can1357/oh-my-pi/blob/main/docs/providers.md>`__,
 and `OMP model configuration <https://github.com/can1357/oh-my-pi/blob/main/docs/models.md>`__.
-
-.. _config-pi:
-
-Configure Pi
-------------
-
-See :doc:`getting-started-pi` for initial setup.
-
-- :file:`~/.pi`: Config, skill, persistent state directory. **Mounted into containers running Pi.**
-
-
-See `Pi settings <https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/settings.md>`__ for more.

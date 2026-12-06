@@ -5,7 +5,7 @@ Why?
 ----
 
 AWS SSO is required for using Amazon Bedrock models, for example with Claude
-Code and Pi. If you are only using Codex, you do not need this.
+Code, Pi, and OMP. If you are only using Codex, you do not need this.
 
 Setting up AWS SSO allows any tool using the AWS SDK to authenticate as well.
 That gives you lots of flexibility to use many parts of AWS, not just limited
@@ -35,15 +35,18 @@ cached credentials are near expiry (see :ref:`config-aws-export`).
 
 In other words:
 
-- refresh.py does this:
-  - runs AWS CLI to get temporary credentials
+- :cmd:`refresh.py`:
+
+  - runs the AWS CLI to get temporary credentials
   - stores them in a JSON file
-- launch.py does this:
+
+- :cmd:`launch.py`:
+
   - mounts that JSON into the container
   - uses a profile inside the container that reads the JSON
 
-Run refresh.py on the host again, and container (or even remote container) will
-pick up the new JSON.
+Run :cmd:`refresh.py` on the host again, and the container (even a remote one)
+will pick up the new JSON.
 
 The reason we do all of this is because:
 
@@ -59,7 +62,7 @@ Your SSO profile is the *source* from which :cmd:`refresh.py` obtains
 credentials. This SSO profile is set up below in the account provisioning. Once
 that is set up, :cmd:`refresh.py` uses it to automatically create a *managed
 profile*, here called ``llm-export``. This managed profile is only used by
-``launch.py`` and ``refresh.py``.
+:cmd:`launch.py` and :cmd:`refresh.py`.
 
 .. list-table:: Where should ``AWS_PROFILE`` be set?
    :header-rows: 1

@@ -1,6 +1,22 @@
 Changelog
 =========
 
+2026-12-05
+----------
+
+- When the latest harness version tag has pointed to the same image for more
+  than a week, it will now point to the latest image. Even if the harness
+  version didn't change, there could still be system security fixes that have
+  been included. ``launch.py`` now uses ``podman --pull=newer`` to make sure it
+  picks up these tag moves.
+
+- Build security is improved. The AWS CLI download is verified with PGP, npm
+  installs use ``--ignore-scripts``, GitHub Actions are pinned by SHA, and
+  container sessions no longer have passwordless sudo.
+
+- Containers are scanned with Trivy. Any critical or high findings will block
+  the PR and results are published to the build logs.
+
 2026-11-18
 ----------
 
@@ -30,8 +46,10 @@ trying to install the daemon on every container run.
   disabled. In addition, env vars ``SINGULARITY_``/``APPTAINER_`` ``BIND``,
   ``BINDPATH`` and ``MOUNT``, which are sometimes set by other tools to
   implicitly mount directories in the container, are stripped before running.
-  Use ``--allow-host-binds`` and/or ``--allow-site-binds`` to turn these back
-  on, or be explicit with ``--mount`` arguments.
+  Use ``--allow-host-binds`` to keep the bind variables, or use explicit
+  ``--mount`` arguments. (Admin ``bind path`` entries were first disabled
+  also. They are now allowed by default. To disable them for more isolation,
+  use ``--no-site-binds``.)
 
 - Host site policy directories (:file:`/etc/claude-code` for Claude Code,
   :file:`/etc/codex` for Codex) are mounted read-only into the container when
