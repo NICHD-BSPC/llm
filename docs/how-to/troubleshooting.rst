@@ -1,3 +1,5 @@
+.. _troubleshooting:
+
 Troubleshooting
 ===============
 
@@ -230,7 +232,7 @@ For example:
    ⚠ MCP startup incomplete (failed: codex_apps)
 
 The issue is that the container does not have access to host-installed
-enterprise certificates. See :doc:`certificates` for full details.
+enterprise certificates. See :ref:`enterprise-certificates` for full details.
 
 If you are **not** on VPN or an enterprise network and still see SSL errors,
 make sure you are not accidentally setting ``LLM_DEVCONTAINER_CERTS``. In some

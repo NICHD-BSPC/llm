@@ -12,6 +12,8 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
     "details_ext",
+    "sphinx_design",
+    "sphinx_reredirects",
 ]
 
 templates_path = ["_templates"]
@@ -47,3 +49,12 @@ intersphinx_mapping = {
 }
 
 pygments_style = "default"
+
+# Old page URLs -> new locations (paths are relative to the old page).
+redirects = {
+    "certificates": "how-to/use-enterprise-certificates.html",
+    "bedrock-keys": "how-to/use-bedrock-bearer-token.html",
+    "troubleshooting": "how-to/troubleshooting.html",
+    "ai-disclosure": "about/ai-disclosure.html",
+    "CHANGELOG": "reference/changelog.html",
+}

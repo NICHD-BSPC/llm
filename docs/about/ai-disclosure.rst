@@ -1,3 +1,5 @@
+.. _ai-disclosure:
+
 Disclosure of AI use
 ====================
 

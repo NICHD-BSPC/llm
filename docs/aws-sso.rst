@@ -148,7 +148,7 @@ This initial setup only needs to be done once per group.
 
 AWS CLI v2 is used to authenticate with AWS. :ref:`refresh` uses it to log in
 and export credentials, and it is also useful for working with API keys
-if you end up needing that; see :doc:`bedrock-keys` for more on this.
+if you end up needing that; see :ref:`bedrock-keys` for more on this.
 
 - Install the `AWS Command Line Interface (AWS CLI) Version 2 <https://aws.amazon.com/cli/>`_
   and ensure it is on your ``$PATH``.

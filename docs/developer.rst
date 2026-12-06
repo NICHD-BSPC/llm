@@ -25,7 +25,7 @@ Build once initially, then rebuild whenever you want updated tooling:
 
 If your network uses TLS interception, the first build may fail because the
 container does not yet trust the enterprise certificates. See
-:doc:`certificates` for how to download a local PEM CA bundle and make it
+:ref:`enterprise-certificates` for how to download a local PEM CA bundle and make it
 available via ``--certs`` or ``LLM_DEVCONTAINER_CERTS``.
 
 Container sessions run as a non-root user without ``sudo``. There is no build
@@ -125,5 +125,5 @@ Steps to support a new agent in the container and :file:`launch.py`:
   ``publish_harness_tags`` call so ``<tool>-latest`` and ``<tool>-<version>``
   tags are published
 - Document credential and config files in :doc:`config-files`, add a
-  getting-started page (or section), and update :doc:`troubleshooting` and
-  :doc:`CHANGELOG`
+  getting-started page (or section), and update :ref:`troubleshooting` and
+  :doc:`changelog </reference/changelog>`

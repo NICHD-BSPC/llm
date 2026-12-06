@@ -127,12 +127,12 @@ above, do the following:
 
    If you are on VPN, or otherwise on a network that is intercepting your
    SSL/TLS traffic, you may get connection errors inside the container. See
-   :doc:`certificates` for how to fix this.
+   :ref:`enterprise-certificates` for how to fix this.
 
    It involves downloading your enterprise certificate bundle and passing it to
    :cmd:`launch.py` with ``--certs`` or ``LLM_DEVCONTAINER_CERTS``.
 
-   For other connection issues, see :doc:`troubleshooting`.
+   For other connection issues, see :ref:`troubleshooting`.
 
 
 Step 3. Remote Codex (Singularity)

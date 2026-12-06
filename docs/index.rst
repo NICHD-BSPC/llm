@@ -82,34 +82,46 @@ what it wants:
 Contents
 --------
 
-**Getting started**
+.. toctree::
+   :maxdepth: 1
+   :caption: Tutorials
+
+   tutorials/index
 
 .. toctree::
    :maxdepth: 1
+   :caption: How-to guides
+
+   how-to/index
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Reference
+
+   reference/index
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Explanation
+
+   explanation/index
+
+.. toctree::
+   :maxdepth: 1
+   :caption: About
+
+   about/index
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Not yet migrated
 
    getting-started-codex
    getting-started-claude
    getting-started-pi
-
-**Next steps**
-
-.. toctree::
-   :maxdepth: 1
-
    tools
    config-files
    running-containers
-   troubleshooting
-
-**Details**
-
-.. toctree::
-   :maxdepth: 1
-
-   certificates
    aws-sso
-   bedrock-keys
    tips
    developer
-   ai-disclosure
-   CHANGELOG

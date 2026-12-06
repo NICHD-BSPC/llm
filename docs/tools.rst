@@ -374,7 +374,7 @@ Remote hosts normally leave ``AWS_PROFILE`` unset. To request a different
 container profile, use ``launch.py --env AWS_PROFILE=...`` explicitly.
 
 ``AWS_BEARER_TOKEN_BEDROCK`` is a separate fixed bearer token, primarily for
-clients that do not use the AWS SDK; see :doc:`bedrock-keys`. It is protected by
+clients that do not use the AWS SDK; see :ref:`bedrock-keys`. It is protected by
 the same temporary environment-file handling when passed with ``--env``, but it
 is not the managed ``llm-export`` profile.
 
@@ -582,7 +582,7 @@ they cannot be represented consistently in both runtimes' environment-file
 formats.
 
 Provide a certificates file you've previously downloaded to allow enterprise TLS
-interception (see :doc:`certificates`):
+interception (see :ref:`enterprise-certificates`):
 
 .. code-block:: bash
 
@@ -708,7 +708,7 @@ default in the container:
 **Certificate variables (when** ``--certs`` **is provided):**
 
 When ``--certs`` (or ``LLM_DEVCONTAINER_CERTS``) is provided (see
-:doc:`certificates`), that file is mounted into the container at
+:ref:`enterprise-certificates`), that file is mounted into the container at
 :file:`/tmp/llm-devcontainer-cert.pem` and the following env vars are set,
 pointing to that path:
 

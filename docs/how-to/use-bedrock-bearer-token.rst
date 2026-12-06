@@ -1,3 +1,5 @@
+.. _bedrock-keys:
+
 Amazon Bedrock keys
 ===================
 

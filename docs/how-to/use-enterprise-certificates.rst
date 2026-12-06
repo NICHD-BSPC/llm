@@ -1,3 +1,5 @@
+.. _enterprise-certificates:
+
 Enterprise TLS certificates
 ===========================
 
