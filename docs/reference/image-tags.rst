@@ -24,5 +24,13 @@ The container workflow builds native ``linux/amd64`` and
 Podman on an Apple Silicon Mac pulls the native arm64 image automatically. The
 Singularity SIF is built from the amd64 image only.
 
+Image labels
+------------
 
-See :ref:`images-created` for when these tags move and :ref:`choose-image-version` to select one.
+``io.github.nichd-bspc.llm.<tool>.version`` records the version pin requested
+for each tool (``claude``, ``codex``, ``pi``, ``omp``). Claude's includes the
+apt revision. Labels for unpinned local builds are empty.
+``org.opencontainers.image.source`` is the GitHub repository URL.
+
+See :ref:`images-created` for when these tags move and
+:ref:`choose-image-version` to select one.

@@ -111,13 +111,3 @@ Contents
    :caption: About
 
    about/index
-
-.. toctree::
-   :maxdepth: 1
-   :caption: Not yet migrated
-
-   getting-started-codex
-   getting-started-claude
-   getting-started-pi
-   tips
-   developer

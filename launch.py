@@ -1464,7 +1464,7 @@ def build_parser():
         "--allow-host-binds",
         action="store_true",
         help=(
-            "Keep host SINGULARITY_/APPTAINER_ BIND/BINDPATH/MOUNT variables, "
+            "Keep host SINGULARITY/APPTAINER BIND, BINDPATH, and MOUNT variables, "
             "letting them add mounts. By default they are removed from the "
             "environment of singularity (singularity only)"
         ),

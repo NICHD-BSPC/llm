@@ -12,3 +12,4 @@ Background and rationale: why things work the way they do.
    aws-credential-flow
    isolation
    images-and-tags
+   working-with-agents

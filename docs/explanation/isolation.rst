@@ -44,7 +44,7 @@ By default, Singularity/Apptainer brings in a lot of the host: your home
 directory, :file:`/tmp`, the current directory, admin-configured bind paths,
 and sometimes every host filesystem. It will also add any mounts listed in
 ``SINGULARITY_BIND``-style environment variables (``SINGULARITY_BINDPATH``,
-``APPTAINER_BINDPATH``, etc). On :nih:`NIH-specific` Biowulf, for example, some
+``APPTAINER_BINDPATH``, etc). On some HPC systems, for example, some
 modules set these when loaded and running :file:`launch.py` would otherwise
 implicitly mount all of those directories.
 
@@ -60,3 +60,44 @@ See the Apptainer docs on `bind paths and mounts
 <https://apptainer.org/docs/user/latest/bind_paths_and_mounts.html>`__ and
 `configuration files
 <https://apptainer.org/docs/admin/latest/configfiles.html>`__ for background.
+
+.. _isolation-startup:
+
+What ``launch.py`` does at startup
+----------------------------------
+
+For example, for ``launch.py codex`` on a Mac:
+
+- :cmd:`launch.py` detects that Podman is the appropriate container runtime.
+- Podman downloads the image hosted by this repo, which already has Codex
+  installed, and starts a container from it.
+- The current working directory is mounted into the container.
+- Your :file:`~/.codex` directory (which contains :file:`auth.json`) is mounted
+  too, so the isolated Codex instance can log in. This is how it knows it's
+  you.
+- Codex is started with ``--sandbox danger-full-access``, effectively
+  disabling Codex's own sandbox because the container provides isolation (see
+  :ref:`why-containers`).
+- Exiting Codex exits the container.
+
+For other harnesses the same steps apply with their own config paths; see
+:ref:`credentials-and-mounts`. For Claude Code, if you had no previous config,
+the launcher also creates an empty :file:`~/.claude.json` (``{}``) and
+:file:`~/.claude` directory, and passes through host variables starting with
+``CLAUDE_CODE`` or ``ANTHROPIC``.
+
+.. _isolation-codex-daemon:
+
+Per-container Codex daemon
+--------------------------
+
+Codex runs agent sessions in a background ``codex app-server`` daemon. For
+``launch.py codex`` and ``launch.py shell``, each container gets its own
+daemon, which runs the image's own Codex build. The launcher does this by
+overlaying the daemon's directories in :file:`~/.codex` (which daemon build to
+run, process IDs, and control sockets) with temporary per-container
+directories. This avoids Codex trying to use the host's version of the daemon
+or trying to re-install it on every single launch, but still allows the daemon
+to be available within the container, including for ``codex agents``. Separate
+containers have separate daemons. The temporary directories are removed when
+the launcher exits.

@@ -14,6 +14,9 @@ inspect the effective settings and their location:
    omp config path
    omp config list
 
+Use Bedrock
+-----------
+
 OMP supports Amazon Bedrock directly through the standard AWS credential chain.
 :cmd:`launch.py` looks for the ``OMP_USE_BEDROCK=1`` env var, so you'd need at
 least:
@@ -25,8 +28,22 @@ least:
    refresh.py
    launch.py omp
 
+:nih:`NIH-specific` When choosing Bedrock models, use ones that start with
+``us.``.
+
 ``launch.py omp`` passes both ``OMP_*`` variables and OMP's compatible ``PI_*``
 settings variables from the host.
+
+Use ChatGPT Enterprise models
+-----------------------------
+
+OMP does not use the Pi auth-reload extension or :file:`~/.pi`. Instead, when
+you run :cmd:`launch.py omp`, the access token from the host's
+:file:`~/.codex/auth.json` is passed into the container as the
+``OPENAI_CODEX_OAUTH_TOKEN`` environment variable (see
+:ref:`credentials-and-mounts`). This is fixed for the lifetime of the
+container, so if it expires mid-session, run :ref:`refresh` and restart
+:cmd:`launch.py omp`.
 
 See `OMP settings <https://github.com/can1357/oh-my-pi/blob/main/docs/settings.md>`__,
 `OMP providers <https://github.com/can1357/oh-my-pi/blob/main/docs/providers.md>`__,

@@ -110,22 +110,17 @@ The default image is pulled automatically on first use. If you specified
 a custom ``--image-name``, make sure you have either built it locally with
 :ref:`build` or that it is available on the registry.
 
-The default harness aliases refresh when a new version is released or their
-images reach the staleness threshold (if the builds succeed; see
-:ref:`images-created`). :cmd:`launch.py` runs ``podman run --pull=newer``,
-so Podman pulls a changed image automatically. To force a pull,
-use ``launch.py --backend podman --pull codex``. Version tags such as
-``codex-0.125.0`` also move in these periodic refreshes. To keep the image contents
-unchanged, use a digest (for example ``--image-name
-ghcr.io/nichd-bspc/llm@sha256:…``).
-
-You can also pull the tag for the harness you are launching
-(``codex-latest``, ``claude-latest``, ``pi-latest``, or ``omp-latest``), or
-``latest`` if you use :cmd:`launch.py --tag latest` or :cmd:`launch.py shell`:
+Podman pulls a changed image automatically (``podman run --pull=newer``). To
+force a pull, use ``launch.py --backend podman --pull codex``. Tags move over
+time; to pin one, see :ref:`choose-image-version` (background:
+:ref:`images-created`). To pull manually:
 
 .. code-block:: bash
 
    podman pull ghcr.io/nichd-bspc/llm:codex-latest
+
+Use ``claude-latest``, ``pi-latest``, ``omp-latest``, or ``latest`` (for
+``--tag latest`` and ``shell``) as appropriate.
 
 **Singularity:**
 
@@ -199,7 +194,7 @@ verify that Codex is installed locally:
    codex --version
 
 If Codex is not installed, follow the local install steps in
-:doc:`/getting-started-codex`.
+:ref:`startcodex`.
 
 **AWS SSO login failures:**
 
@@ -388,20 +383,11 @@ Conda environments in containers
 **Symptom:** Binaries from a mounted conda environment do not work inside the
 container, or packages fail to install.
 
-Mounting conda environments only works on Linux hosts, where the environment
-contains Linux binaries matching the container's architecture. On macOS, the
-host conda environment contains macOS (Mach-O) binaries, which cannot run in
-the Linux container; :cmd:`launch.py` detects this and refuses to mount them.
-
-Additionally, macOS filesystems are case-insensitive, which prevents some
-conda packages (like ``ncurses``) from installing even when building a Linux
-env from inside the container. See :ref:`conda-only-linux` for a workaround.
-
-On a compatible Linux host:
-
-.. code-block:: bash
-
-   launch.py --conda-env my-env codex
+Mounting conda environments only works on Linux hosts with a matching
+architecture. On macOS, :cmd:`launch.py` refuses to mount host environments,
+and building a Linux env on the host filesystem fails because it is
+case-insensitive. See :ref:`conda-only-linux` for the Linux usage and the macOS
+workaround.
 
 .. _ts-dry-run:
 
@@ -510,3 +496,14 @@ Codex-specific issues
   It is unclear exactly why this happens, but the solution is to run
   :cmd:`codex logout` locally, and then re-run :ref:`refresh` (using
   ``--remote`` if needed). This forces a refresh of the token.
+
+.. _ts-pi-omp:
+
+Pi- and OMP-specific issues
+---------------------------
+
+- **Bedrock model not found or access denied:** :nih:`NIH-specific` choose
+  Bedrock models whose IDs start with ``us.``.
+- **ChatGPT Enterprise models missing or expired in Pi:** see
+  :ref:`pi-auth-reload`. In OMP, run :ref:`refresh` and restart
+  :cmd:`launch.py omp`; see :ref:`config-omp`.

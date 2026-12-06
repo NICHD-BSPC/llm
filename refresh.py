@@ -530,10 +530,15 @@ def bedrock_export_command(profile=None, credential_expiration=None):
     return f"export AWS_BEARER_TOKEN_BEDROCK={shlex.quote(token)}"
 
 
-def parse_args(argv=None) -> argparse.Namespace:
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser."""
     user = getpass.getuser()
-    argv = list(sys.argv[1:] if argv is None else argv)
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(
+        description=(
+            "Refresh local Codex and AWS credentials, and optionally push "
+            "them to a remote host."
+        ),
+    )
     ap.add_argument("--remote", help="remote hostname")
     ap.add_argument(
         "--full",
@@ -580,9 +585,14 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument(
         "--user",
         default=user,
-        help="username for remote, defaults to %(default)s",
+        help="username for remote (default: your local username)",
     )
-    return ap.parse_args(argv)
+    return ap
+
+
+def parse_args(argv=None) -> argparse.Namespace:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    return build_parser().parse_args(argv)
 
 
 def transfer_paths(kind: str, full: bool, include_aws_export: bool = True) -> list[str]:

@@ -3,8 +3,9 @@
 Refresh credentials
 ===================
 
-Run :ref:`refresh` on your local machine whenever credentials expire. See
-:ref:`ts-credentials-expired` if something is still failing.
+Run :ref:`refresh` on your local machine whenever credentials expire. Codex
+credentials in :file:`~/.codex/auth.json` and Bedrock role credentials both
+expire periodically.
 
 Common invocations
 ------------------
@@ -66,18 +67,11 @@ Use a specific AWS source profile for this run, rather than whatever
 While a container is running
 ----------------------------
 
-.. note::
-
-   If credentials expire mid-session, run :cmd:`refresh.py` and retry the
-   prompt. Use ``--remote HOST`` when the container runs remotely. The mounted
-   managed file can update without recreating the container, but an SDK or agent
-   may cache credentials until its normal refresh point. If retrying still uses
-   expired credentials, restart the agent process; see
-   :ref:`ts-credentials-expired`.
-
-Credentials must be refreshed *outside the container* (see
-:ref:`container-notes-login-model`). The directory mount makes updated files
-visible without recreating the container.
+Run :cmd:`refresh.py` on the host (with ``--remote HOST`` if the container runs
+remotely) and retry the prompt. You don't need to recreate the container. If the
+agent still uses expired credentials, follow :ref:`ts-credentials-expired`. For
+why the refresh must happen outside the container, see
+:ref:`container-notes-login-model`.
 
 Use a specific AWS profile
 --------------------------

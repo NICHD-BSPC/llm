@@ -51,7 +51,7 @@ it.
 
 Another solution would be to run in a full virtual machine (VM) but this ends
 up being a lot more overhead than a container, and doesn't work on a remote
-system like NIH's Biowulf.
+system such as a shared HPC cluster.
 
 .. warning::
 

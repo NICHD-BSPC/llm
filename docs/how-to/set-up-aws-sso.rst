@@ -18,7 +18,9 @@ Code, Pi, and OMP. If you are only using Codex, you do not need this. See
 
 **Prerequisites:**
 
-1. You have an AWS STRIDES account already set up.
+1. You have an AWS STRIDES account already set up (see `STRIDES
+   enrollment <https://cloud.nih.gov/enrollment/>`__). At NIH, the Bedrock
+   models are hosted in the `STRIDES <https://cloud.nih.gov>`__ environment.
 2. You have the list of people to include in a security group who will be able
    to log in to AWS.
 

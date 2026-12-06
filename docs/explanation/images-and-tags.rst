@@ -52,6 +52,20 @@ threshold is reached or a harness releases a new version. With Podman, the
 launcher does this for you; see :ref:`choose-image-version` for pinning and
 forcing a pull.
 
+.. _ci-version-pinning:
+
+Version pinning in CI
+---------------------
+
+CI resolves the latest versions once per workflow run using
+:file:`.ci/tool_versions.py`: Claude from its stable apt repository, Codex and
+Pi from npm's ``latest`` channel, and OMP from GitHub's latest release. Both
+architectures then install those exact versions and assert the installed
+versions before publishing, so the two architectures can't drift apart. The
+resolved versions are kept in the ``tool-versions`` workflow artifact
+(:file:`tool-versions.json`) and recorded in image labels; see
+:ref:`image-tags`.
+
 Multi-arch builds, versions and labels
 --------------------------------------
 

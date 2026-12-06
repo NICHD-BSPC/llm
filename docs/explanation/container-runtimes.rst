@@ -5,7 +5,7 @@ Podman, Docker, or Singularity?
 
 Docker is a popular container runtime. Docker Engine itself is open source, but
 Docker Desktop (the usual way to run Docker on a Mac) requires a paid
-subscription for use at larger organizations such as NIH.
+subscription for use at larger organizations.
 
 Podman is a drop-in replacement for Docker with a more permissive license.
 Unlike Docker, Podman does not need to run containers as root. Install Podman
@@ -13,5 +13,5 @@ Desktop to use it.
 
 Singularity is a different container runtime. A Singularity container can be
 built from a Docker or Podman container. It also does not need to run as root.
-It is already available on NIH HPC; see :nih:`NIH-specific` `Biowulf's
-Singularity page <https://hpc.nih.gov/apps/singularity.html>`_.
+It is commonly already available on HPC systems, where it is the practical
+choice because Podman and Docker usually are not.

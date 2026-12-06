@@ -1,7 +1,7 @@
 .. _tips:
 
-Tips
-====
+Working with agents
+===================
 
 A collection of tips and guidance in no particular order:
 

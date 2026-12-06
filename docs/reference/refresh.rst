@@ -14,31 +14,19 @@ Refreshes credentials locally, and optionally copies them to a remote host.
   a Pi-compatible format and stores in :file:`~/.pi/agent/auth.json` so that Pi
   can use ChatGPT Enterprise within a container. This needs the
   :ref:`auth-reload <pi-auth-reload>` extension installed.
-- Optionally pushes refreshed credentials to a remote host (such as NIH's Biowulf).
+- Optionally pushes refreshed credentials to a remote host (such as an HPC cluster).
 - Optionally pushes entire config directories to remote.
 - Optionally prints Bedrock bearer-token exports for tools that do not use the AWS SDK.
 
-Options
--------
+.. sphinx_argparse_cli::
+   :module: refresh
+   :func: build_parser
+   :prog: refresh.py
+   :title: Options
+   :no_default_values:
 
-``--remote HOST``
-   Push refreshed credentials to ``HOST`` with rsync.
-
-``--kind KIND``
-   Refresh only one kind of credential (for example ``codex``).
-
-``--full``
-   With ``--remote``, also push entire agent config directories. Use
-   ``--show-files`` to list what would be pushed.
-
-``--aws-profile PROFILE``
-   AWS source profile for this run; see :ref:`refresh-aws-profile`.
-
-``--no-export-creds``
-   Skip creating and transferring the managed AWS export for this invocation.
-
-``--bedrock-export``
-   Print Bedrock bearer-token exports (see :ref:`bedrock-keys`).
+Notes on options
+----------------
 
 ``--no-export-creds`` removes :file:`~/.aws/llm-export` from that invocation's
 remote transfer set, even if a stale bundle already exists locally. It does not
@@ -47,8 +35,6 @@ delete an older bundle already present on the remote.
 ``--bedrock-export`` is a separate execution mode. It ignores ``--kind`` and
 ``--remote`` and does not enter the normal credential-refresh or transfer
 workflow.
-
-See :cmd:`refresh.py -h` for the full list.
 
 .. _refresh-aws-profile:
 

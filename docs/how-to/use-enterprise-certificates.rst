@@ -1,24 +1,24 @@
 .. _enterprise-certificates:
 
-Enterprise TLS certificates
-===========================
+Use enterprise TLS certificates
+===============================
 
-Some networks (including NIH) intercept SSL/TLS traffic for security
-monitoring. This requires trusting additional certificate authorities.
+Some networks intercept SSL/TLS traffic for security monitoring, which requires
+trusting additional certificate authorities. Use this guide if containers fail
+with certificate errors on such a network or VPN.
 
-Problem
--------
+Symptoms
+--------
 
-When running inside a container, the container cannot see certificates
-installed on the host machine. This causes SSL/TLS connection failures when
-on VPN or certain enterprise networks. Symptoms include ``apt`` output lines
+The container cannot see certificates installed on the host, so connections
+fail on a VPN or certain enterprise networks. Symptoms include ``apt`` output lines
 starting with ``Ign:`` during image builds, and connection errors from agent
 tools at runtime.
 
-Solution
---------
+Pass your certificates to the container
+---------------------------------------
 
-Download your enterprise certificates and pass them to the container.
+Download your enterprise certificates as a PEM bundle.
 
 :nih:`NIH-specific` Save the NIH DPKI certificate bundle (only reachable on
 the NIH network):
@@ -43,7 +43,7 @@ Then either:
 
 The environment variable is only read by :cmd:`launch.py`. To use the same
 file during image builds, pass it explicitly with :cmd:`build.py --certs
-~/certs.pem`; see :doc:`/developer`.
+~/certs.pem`; see :ref:`build-images`.
 
 If you are still having connection issues after setting up certificates, see
 :ref:`ts-ssl-tls` for more troubleshooting steps.

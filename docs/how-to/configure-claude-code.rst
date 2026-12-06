@@ -4,8 +4,9 @@ Configure Claude Code
 =====================
 
 Most of the configuration for Claude Code is in environment variables, set up
-in :doc:`/getting-started-claude`, and the :ref:`AWS SSO setup <set-up-aws-sso>`.
-See :ref:`ref-config-claude` for the files involved.
+in :ref:`tutorial-bedrock-agent`, and the :ref:`AWS SSO setup <set-up-aws-sso>`.
+See :ref:`ref-config-claude` for the files involved. You do not need
+``awsAuthRefresh`` in your config; see :ref:`aws-credential-flow`.
 
 Persist the model choice
 ------------------------

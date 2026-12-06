@@ -16,6 +16,13 @@ explore sessions. This includes things like cost, flagging issues, search all
 transcripts to find that thing you were working on 6 weeks ago, and look for
 trends. All data stays local, and telemetry is disabled.
 
+.. sphinx_argparse_cli::
+   :module: agentsview
+   :func: build_parser
+   :prog: agentsview.py
+   :title: Options
+   :no_default_values:
+
 Behavior
 --------
 

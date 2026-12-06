@@ -15,7 +15,7 @@ file to persist that information. For example:
   a specific port and when it receives it, saves credentials to
   :file:`~/.codex/auth.json`
 - For Claude, :cmd:`aws sso login` opens a browser to the configured page
-  (e.g., :nih:`NIH-specific` ``https://nih.awsapps.com/start``), then waits for
+  (your SSO start URL), then waits for
   a localhost redirect to a specific port and when it receives it, saves
   credentials under :file:`~/.aws/sso`
 
@@ -56,3 +56,56 @@ the approaches suggested in the `Codex auth documentation
 <https://developers.openai.com/codex/auth#fallback-authenticate-locally-and-copy-your-auth-cache>`_.
 
 To refresh while a container is running, see :ref:`refresh-credentials`.
+
+.. _login-codex-auth-json:
+
+Codex login and ``auth.json``
+-----------------------------
+
+Choosing "Sign in with ChatGPT" opens your web browser to a specific website.
+Logging in through the website triggers a redirect back to your computer, which
+the listening Codex sees. It takes the payload from that redirect and creates
+(or updates) the file :file:`~/.codex/auth.json`.
+
+This file contains your credentials. We transport it into containers and to
+remote hosts to authenticate Codex instances running there. Treat it like
+a password, because it allows Codex to authenticate as you. See the `official
+Codex documentation on auth.json
+<https://developers.openai.com/codex/auth#fallback-authenticate-locally-and-copy-your-auth-cache>`__
+for more.
+
+.. _login-remote-transfer:
+
+Moving credentials to a remote host
+-----------------------------------
+
+When you run ``refresh.py --remote HOST``:
+
+- :ref:`refresh` checks whether you are logged in to Codex on the local machine.
+  If not, it runs :cmd:`codex login` (using the native installation) to refresh
+  :file:`~/.codex/auth.json`.
+- It then uses rsync to transport the local copy of that file to the remote
+  system.
+
+On the remote, :cmd:`launch.py codex` identifies a Linux host and so uses
+Singularity. It downloads the Singularity image, disables Singularity's default
+behavior of mounting your *entire* home directory, mounts :file:`~/.codex`
+(which includes ``auth.json``) into the container, and starts Codex. The
+launcher is needed on the remote as well, which is why you download it there.
+
+.. _login-pi-cache:
+
+Why Pi needs an auth-reload extension
+-------------------------------------
+
+When you run :ref:`refresh`, it converts the Codex-generated
+:file:`~/.codex/auth.json` into a format Pi can use and saves it as
+:file:`~/.pi/agent/auth.json`, which gets mounted into the container.
+
+Unlike Codex, Pi reads this file once at startup and does not read it again. If
+your auth expires mid-session, there would be no way of refreshing it. The
+``reload-auth.ts`` extension (see :ref:`pi-auth-reload`) hooks into the
+``before_agent_start`` and ``turn_start`` events, checks whether the file has
+been modified, and if so reads in the contents to refresh the auth.
+
+OMP does not use that extension or :file:`~/.pi`; see :ref:`config-omp`.

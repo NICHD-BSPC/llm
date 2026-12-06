@@ -4,7 +4,10 @@ project = "LLM Tools"
 author = "NIH"
 copyright = f"{datetime.now().year}, NIH"
 import sys
+from pathlib import Path
 sys.path.insert(0, ".")
+# The scripts in the repo root are imported by sphinx_argparse_cli.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 extensions = [
     "sphinx.ext.autodoc",
     "sphinx.ext.githubpages",
@@ -14,6 +17,7 @@ extensions = [
     "details_ext",
     "sphinx_design",
     "sphinx_reredirects",
+    "sphinx_argparse_cli",
 ]
 
 templates_path = ["_templates"]
@@ -60,5 +64,10 @@ redirects = {
     "running-containers": "explanation/why-containers.html",
     "aws-sso": "how-to/set-up-aws-sso.html",
     "config-files": "reference/config-files.html",
+    "getting-started-codex": "tutorials/first-container.html",
+    "getting-started-claude": "tutorials/bedrock-agent.html",
+    "getting-started-pi": "tutorials/bedrock-agent.html",
+    "tips": "explanation/working-with-agents.html",
+    "developer": "how-to/developers/build-images.html",
     "CHANGELOG": "reference/changelog.html",
 }

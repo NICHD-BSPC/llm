@@ -20,8 +20,9 @@ other AWS profiles stay on the host. Note that these short-lived credentials
 still carry the full permissions of your role (e.g., PowerUser) until they
 expire -- they are not restricted to Bedrock.
 
-It is possible to use Azure or Google Cloud Platform instead of AWS, but that
-is not documented here yet.
+It is possible to use Azure Foundry or Google Vertex AI hosted models in
+a similar fashion, as well as Azure or Google Cloud Platform instead of AWS,
+but that is not documented here yet.
 
 Overview
 --------
@@ -131,6 +132,26 @@ secret-key and session-token variables so stale environment credentials cannot
 shadow the profile's provider. See :ref:`credentials-and-mounts` for the
 precedence rules.
 
+.. _aws-bearer-tokens:
+
+Bearer tokens
+-------------
+
+Claude Code, Pi, and OMP normally use the AWS SDK with the managed
+``llm-export`` profile, an explicitly selected profile, or explicit static
+access keys. A Bedrock bearer token is a separate mechanism for clients that do
+not use the SDK's profile chain. It is a single fixed string, usually placed in
+``AWS_BEARER_TOKEN_BEDROCK``, and is not the managed profile. See
+:ref:`bedrock-keys` for how to get one.
+
+A token expires after at most 12 hours, or when the role session credentials of
+its creator expire, whichever is sooner. Tools using the SDK refresh role
+credentials automatically, but a bearer token is fixed at creation, so its
+effective lifetime is that of the role session. For a role whose sessions last
+an hour (such as ``AWSPowerUserAccess`` with default settings), the token lasts about
+an hour. Raising that limit would require an AWS admin to lengthen the role's
+session duration.
+
 Credential lifetimes
 --------------------
 
@@ -144,3 +165,13 @@ Automatic refreshing of the short-lived credentials only works on the local
 machine; see :ref:`container-notes-login-model` for why. If you work on a
 remote machine you must push fresh credentials about once an hour; see
 :ref:`refresh-remote-sessions`.
+
+``awsAuthRefresh`` is not needed
+--------------------------------
+
+The `Claude Code on Amazon Bedrock
+<https://code.claude.com/docs/en/amazon-bedrock>`__ docs describe adding
+``"awsAuthRefresh": "aws sso login --profile myprofile"`` to your config. That
+is only for running Claude Code *without* a container. Here, :ref:`refresh`
+takes care of logging in on the host, because a login inside the container
+cannot work (see :ref:`container-notes-login-model`).

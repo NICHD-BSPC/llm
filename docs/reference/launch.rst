@@ -75,6 +75,8 @@ One-shot prompt with an attached image and then exit:
 Options
 -------
 
+Options by topic:
+
 Mounts
    ``--mount``, ``--ro``, ``--mask``, ``--global-read-only``, ``--conda-env``,
    ``--path-prepend``, ``--workspace-mount``, ``--no-site-policy``. See
@@ -95,19 +97,12 @@ Backend and debugging
    ``--backend``, ``--dry-run``, ``--verbose``, ``--allow-host-binds``,
    ``--no-site-binds``.
 
-Other options:
-
-- ``--workspace-mount PATH``: mount the working directory at ``PATH`` inside
-  the container instead of the same path as on the host.
-- ``--arch``: Podman platform (default: the host architecture, e.g.
-  ``linux/arm64`` on Apple Silicon). Must match an architecture the image was
-  built for.
-- ``--pull``: always pull the image before launch (Podman only). Without it,
-  Podman pulls only when the registry has a different image.
-- ``--verbose``: show more output, including credential mount status.
-
-
-See :cmd:`launch.py -h codex` for the full list.
+.. sphinx_argparse_cli::
+   :module: launch
+   :func: build_parser
+   :prog: launch.py
+   :title: Full list
+   :no_default_values:
 
 .. _launch-env-option:
 
@@ -169,29 +164,16 @@ for each of them. That way the printed command can be copied and run exactly as
    WARNING: Ignoring host bind variables SINGULARITY_BINDPATH; ...
    env -u SINGULARITY_BINDPATH singularity exec ... --no-mount hostfs,cwd ...
 
-Singularity-only bind options (see :ref:`singularity-isolation` for details):
-
-.. code-block:: bash
-
-   # keep SINGULARITY_/APPTAINER_ BIND, BINDPATH, and MOUNT variables from your environment
-   launch.py --allow-host-binds codex
-
-   # disable admin-configured `bind path` entries from
-   # singularity.conf/apptainer.conf for additional isolation. Use with
-   # caution.
-   launch.py --no-site-binds codex
-
-Admin-configured bind paths are allowed by default. If you only need one or two
-additional host paths, ``--mount`` is usually a better choice than
-``--allow-host-binds``.
+For the Singularity-only bind options ``--allow-host-binds`` and
+``--no-site-binds``, see :ref:`launch-singularity-flags`.
 
 .. _launch-singularity-flags:
 
 Singularity isolation flags
 ---------------------------
 
-The default behavior does allow admin-configured bind paths while restricting
-other implicit mounts. Specifically:
+By default, admin-configured bind paths are allowed and other implicit mounts
+are restricted. Specifically:
 
 - ``--contain`` stops the host home directory and :file:`/tmp` from being
   mounted.
@@ -222,6 +204,11 @@ other implicit mounts. Specifically:
   from your environment.
 
 - ``--no-site-binds`` disables admin ``bind path`` entries for more isolation.
+  Use with caution.
+
+``--allow-host-binds`` and ``--no-site-binds`` are independent. Neither
+re-enables ``hostfs``, ``cwd``, the host home directory, or :file:`/tmp`. To
+add a path, ``--mount`` is usually a better choice than ``--allow-host-binds``.
 
 .. seealso::
 
