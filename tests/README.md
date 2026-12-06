@@ -1,4 +1,14 @@
 # Tests
+
+> WARNING: the vast majority of these tests have been written by LLMs. They are
+> retained here as a sort of history of changes for future models runs and to
+> prevent regressions during development.
+>
+> Even if tests pass, don't assume everything is working.
+>
+> They have proved useful during development, so I think the benefit of keeping
+> the tests outweighs the risks of false positive passes.
+
 Run the unit tests with:
 
 ```bash
