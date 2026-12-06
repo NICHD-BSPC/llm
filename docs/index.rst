@@ -119,9 +119,7 @@ Contents
    getting-started-codex
    getting-started-claude
    getting-started-pi
-   tools
    config-files
-   running-containers
    aws-sso
    tips
    developer

@@ -112,7 +112,7 @@ a custom ``--image-name``, make sure you have either built it locally with
 
 The default harness aliases refresh when a new version is released or their
 images reach the staleness threshold (if the builds succeed; see
-:doc:`running-containers`). :cmd:`launch.py` runs ``podman run --pull=newer``,
+:ref:`images-created`). :cmd:`launch.py` runs ``podman run --pull=newer``,
 so Podman pulls a changed image automatically. To force a pull,
 use ``launch.py --backend podman --pull codex``. Version tags such as
 ``codex-0.125.0`` also move in these periodic refreshes. To keep the image contents
@@ -199,7 +199,7 @@ verify that Codex is installed locally:
    codex --version
 
 If Codex is not installed, follow the local install steps in
-:doc:`getting-started-codex`.
+:doc:`/getting-started-codex`.
 
 **AWS SSO login failures:**
 
@@ -210,7 +210,7 @@ fails:
 - Verify your profile is configured: :cmd:`aws configure list`
 - Verify ``AWS_PROFILE`` is set correctly
 - Try logging in manually: :cmd:`aws sso login`
-- See :doc:`aws-sso` for the full SSO setup walkthrough
+- See :doc:`/aws-sso` for the full SSO setup walkthrough
 
 .. _ts-ssl-tls:
 

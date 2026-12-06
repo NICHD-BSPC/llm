@@ -43,7 +43,7 @@ Then either:
 
 The environment variable is only read by :cmd:`launch.py`. To use the same
 file during image builds, pass it explicitly with :cmd:`build.py --certs
-~/certs.pem`; see :doc:`developer`.
+~/certs.pem`; see :doc:`/developer`.
 
 If you are still having connection issues after setting up certificates, see
 :ref:`ts-ssl-tls` for more troubleshooting steps.

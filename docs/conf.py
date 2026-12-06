@@ -56,5 +56,7 @@ redirects = {
     "bedrock-keys": "how-to/use-bedrock-bearer-token.html",
     "troubleshooting": "how-to/troubleshooting.html",
     "ai-disclosure": "about/ai-disclosure.html",
+    "tools": "reference/index.html",
+    "running-containers": "explanation/why-containers.html",
     "CHANGELOG": "reference/changelog.html",
 }
