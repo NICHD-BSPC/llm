@@ -166,11 +166,10 @@ CERT_FILE_ENV_VARS = (
 DEFAULT_PODMAN_IMAGE = "ghcr.io/nichd-bspc/llm"
 DEFAULT_SINGULARITY_IMAGE = "oras://ghcr.io/nichd-bspc/llm-sif"
 
-# Per-harness "latest" tags. Images are rebuilt daily, but these tags only move
-# when the *harness* version changes. That way, launching a given harness does
-# not pull a fresh image every day when that harness hasn't changed. The
-# "shell" subcommand has no single harness, so it falls back to the overall
-# "latest" tag. Override with --tag to pin a specific tag (e.g. --tag latest).
+# "latest" tags for each harness move on a new release or when their images
+# reach the staleness threshold, so system updates ship between releases. The
+# "shell" subcommand has no single harness, so it uses the overall "latest" tag. To use
+# a different tag, use --tag (for example, --tag latest).
 DEFAULT_IMAGE_TAGS = {
     "shell": "latest",
     "codex": "codex-latest",
@@ -213,6 +212,8 @@ def fatal(message):
 
 def split_image_tag(reference):
     """Split an image reference into (name, tag), where tag is None if absent."""
+    if "@" in reference:
+        return split_image_tag(reference.split("@", 1)[0])[0], None
     last_segment = reference.rpartition("/")[2]
 
     # ':' only used to separate a tag if it falls in the final path segment;
@@ -301,8 +302,10 @@ class Backend:
         return mask_args
 
     def validate_image(self):
-        """Validate that the container image exists. Override in subclasses."""
-        raise NotImplementedError
+        """Check the image before launch. By default, do nothing.
+
+        Podman needs no check: ``podman run --pull`` gets the image.
+        """
 
     def dropped_host_env(self):
         """Names of host env vars to strip from the runtime's own environment.
@@ -336,34 +339,6 @@ class PodmanBackend(Backend):
     command = "podman"
     mount_flag = "--volume"
 
-    def validate_image(self):
-        """Check that the podman image exists, pulling the default on demand."""
-        result = subprocess.run(
-            [self.command, "image", "exists", self.args.image_name],
-            capture_output=True,
-            check=False,
-        )
-        if result.returncode == 0:
-            return
-
-        if not self.args.image_name.startswith(DEFAULT_PODMAN_IMAGE + ":"):
-            fatal(
-                f"podman image '{self.args.image_name}' not found. "
-                "Build it first or specify a different image with --image-name."
-            )
-
-        LOGGER.info("pulling default podman image '%s'", self.args.image_name)
-        try:
-            subprocess.run(
-                [self.command, "pull", self.args.image_name],
-                check=True,
-            )
-        except subprocess.CalledProcessError:
-            fatal(
-                f"failed to pull default podman image '{self.args.image_name}'. "
-                "Check your network or try 'podman pull' manually."
-            )
-
     def build_command(self, env_vars, mounts, command_args, sensitive_env_file=None):
         """Build a Podman command, loading secrets from an optional env file."""
         args = self.args
@@ -387,6 +362,11 @@ class PodmanBackend(Backend):
         # fmt: off
         return [
             self.command, "run", "--rm", "-it",
+            # "newer" pulls only when the registry digest differs from the
+            # local image, so moved tags (e.g. periodic refreshes of
+            # codex-latest) reach users. If the registry is unreachable and a
+            # local image exists, Podman uses the local image.
+            "--pull", "always" if args.pull else "newer",
             "--platform", args.arch,
             userns_arg,
             user_arg,
@@ -1452,11 +1432,18 @@ def build_parser():
         default=None,
         help=(
             "Image tag to use for the default registry images. By default each "
-            "harness uses its own latest tag (e.g. 'codex-latest'), which only "
-            "moves when that harness's version changes. Pass e.g. '--tag latest' "
-            "to use the latest overall image, or a pinned tag like "
-            "'codex-0.125.0'. Ignored for custom local --image-name/--sif-path "
-            "values that already include a tag."
+            "harness uses its own latest tag (e.g. 'codex-latest'). This tag "
+            "moves when the harness releases a new version or its image reaches "
+            "the staleness threshold. Use '--tag latest' for the daily build. To fix the "
+            "image contents, use --image-name or --sif-path with a digest "
+            "(name@sha256:...). This option replaces an existing tag."
+        ),
+    )
+    parser.add_argument(
+        "--pull", action="store_true",
+        help=(
+            "Always pull the image before launch (Podman only). Without this "
+            "option, Podman pulls only when the registry has a different image."
         ),
     )
     parser.add_argument(
