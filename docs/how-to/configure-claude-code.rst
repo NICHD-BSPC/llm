@@ -1,0 +1,73 @@
+.. _config-claude:
+
+Configure Claude Code
+=====================
+
+Most of the configuration for Claude Code is in environment variables, set up
+in :doc:`/getting-started-claude`, and the :ref:`AWS SSO setup <set-up-aws-sso>`.
+See :ref:`ref-config-claude` for the files involved.
+
+Persist the model choice
+------------------------
+
+When you use the :cmd:`/model` command within Claude Code, it will save that
+choice in :file:`~/.claude/settings.json` for persistence, after which that
+file will look something like:
+
+.. code-block:: json
+
+  {
+    "model": "opus"
+  }
+
+Protect paths within the project
+--------------------------------
+
+You can prevent the model from accessing paths within the current directory.
+For example, to exclude the :file:`data` and :file:`env` directories from being
+read in the current project (despite the current directory being mounted in the
+container), you might include this in a :file:`.claude/settings.json` in the
+current project:
+
+.. code-block:: json
+
+   {
+     "permissions": {"deny": ["Read(./data)", "Read(./env)"]}
+  }
+
+This uses the Claude sandboxing, which does not seem as robust as
+containerization.
+
+In such cases, you should probably include the directories in a ``.gitignore``
+file so that when Claude runs tools like ``ripgrep`` (``rg``) then it won't
+look in there either.
+
+Custom status line
+------------------
+
+If you copy the :file:`tools/claude-status.sh` file from this repo to your
+:file:`~/.claude` directory, you can add the following block to
+:file:`~/.claude/settings.json` to get a custom status line:
+
+.. code-block:: json
+
+  {
+    "statusLine": {
+      "type": "command",
+      "command": "~/.claude/claude-status.sh"
+    }
+  }
+
+Which looks like this, where:
+
+- P: percentage of context window
+- I: input tokens
+- O: output tokens
+- R: cache read tokens
+- W: cache write tokens
+
+.. image:: /images/claude-status.png
+
+See that :file:`claude-status.sh` file for tips on how to modify.
+
+See `Claude Code Settings <https://code.claude.com/docs/en/settings>`__ for more.

@@ -210,7 +210,7 @@ fails:
 - Verify your profile is configured: :cmd:`aws configure list`
 - Verify ``AWS_PROFILE`` is set correctly
 - Try logging in manually: :cmd:`aws sso login`
-- See :doc:`/aws-sso` for the full SSO setup walkthrough
+- See :ref:`set-up-aws-sso` for the full SSO setup walkthrough
 
 .. _ts-ssl-tls:
 
@@ -277,7 +277,8 @@ available on the remote host. You must also add the relevant exports
 
 When the managed bundle under :file:`~/.aws/llm-export` is valid on the remote,
 :file:`launch.py` will automatically use the ``llm-export`` AWS profile, so
-explicitly setting ``AWS_PROFILE`` on the remote is optional.
+explicitly setting ``AWS_PROFILE`` on the remote is optional (see
+:ref:`env-aws-profile`).
 
 If you use :cmd:`sinteractive` on Biowulf, note that the interactive node
 inherits the login node's environment, so exporting in :file:`~/.bashrc` on

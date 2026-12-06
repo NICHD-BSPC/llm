@@ -14,7 +14,7 @@ https://github.com/aws/aws-bedrock-token-generator-python, or use
 :nih:`NIH-specific` In practice, this token expires **every hour**. Technically,
 it expires in 12 hours or when the role session credentials of the creator
 expire, whichever happens sooner. The SSO session itself lasts longer (see
-:doc:`/aws-sso`), but the underlying role session credentials for the default
+:ref:`aws-credential-flow`), but the underlying role session credentials for the default
 ``AWSPowerUserAccess`` role expire every hour, and this is what sets the
 practical token expiration time.
 
@@ -30,7 +30,7 @@ of about one hour. :cmd:`refresh.py` prints the expiration context.
 Prerequisites
 -------------
 
-- AWS SSO is set up; see :doc:`/aws-sso`.
+- AWS SSO is set up; see :ref:`set-up-aws-sso`.
 - You have successfully authenticated with :cmd:`aws sso login`.
 - The ``aws-bedrock-token-generator`` Python package is installed. If you use the
   conda environment from :file:`env.yml` in the repository root, it is

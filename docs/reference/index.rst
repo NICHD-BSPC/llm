@@ -26,6 +26,8 @@ the hosted one.
    credentials-and-mounts
    agentsview
    build
+   config-files
+   environment-variables
    image-tags
    glossary
    changelog

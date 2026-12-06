@@ -75,10 +75,52 @@ While a container is running
    expired credentials, restart the agent process; see
    :ref:`ts-credentials-expired`.
 
-You must refresh credentials *outside the container* (see
-:ref:`container-notes-login-model`). Updates to the credential file are visible
-through the managed directory mount, so you do not normally need to recreate
-the container. An SDK or agent may retain cached credentials
-until its normal refresh point. Retry the request after refreshing; if it still
-uses expired credentials, restart the agent process. See
-:ref:`ts-credentials-expired` for the recovery steps.
+Credentials must be refreshed *outside the container* (see
+:ref:`container-notes-login-model`). The directory mount makes updated files
+visible without recreating the container.
+
+Use a specific AWS profile
+--------------------------
+
+:cmd:`refresh.py` reads credentials from your SSO *source* profile and writes
+them to the managed ``llm-export`` profile. If you have more than one profile,
+or you don't want to rely on ``AWS_PROFILE`` being exported, say which to use:
+
+.. code-block:: bash
+
+   refresh.py --aws-profile AWSPowerUserAccess-00001
+
+How the source profile is chosen is described in :ref:`refresh-aws-profile`;
+where ``AWS_PROFILE`` should be set is in :ref:`env-aws-profile`. A valid
+managed bundle takes priority over an inherited host ``AWS_PROFILE`` inside the
+container; use ``launch.py --env AWS_PROFILE=...`` to request a different one.
+
+.. _refresh-remote-sessions:
+
+Remote sessions
+---------------
+
+The short-lived credentials expire about every hour and cannot be refreshed on
+the remote (see :ref:`aws-credential-flow`). If you work on a remote machine,
+run :ref:`refresh` with ``--remote HOST`` about once an hour. Only the managed
+export bundle is copied; the local :file:`~/.aws/sso` cache is never
+transferred.
+
+To streamline this:
+
+- set up an SSH key on the remote host
+- run the ssh agent with that key loaded
+- create an alias like ``alias r='refresh.py --remote biowulf.nih.gov'`` (or
+  whatever host you are working on)
+
+Then it is a matter of running ``r`` on the local machine once an hour.
+
+Re-authenticate manually
+------------------------
+
+At any point, running this on a local machine opens a browser for
+reauthentication:
+
+.. code-block:: bash
+
+   aws sso login

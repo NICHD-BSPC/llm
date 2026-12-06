@@ -58,5 +58,7 @@ redirects = {
     "ai-disclosure": "about/ai-disclosure.html",
     "tools": "reference/index.html",
     "running-containers": "explanation/why-containers.html",
+    "aws-sso": "how-to/set-up-aws-sso.html",
+    "config-files": "reference/config-files.html",
     "CHANGELOG": "reference/changelog.html",
 }

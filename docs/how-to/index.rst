@@ -7,6 +7,7 @@ Task-oriented guides for readers who already know the basics.
    :maxdepth: 1
 
    install-scripts
+   set-up-aws-sso
    refresh-credentials
    refresh-from-macos-shortcut
    mount-and-protect-files
@@ -14,6 +15,10 @@ Task-oriented guides for readers who already know the basics.
    use-enterprise-certificates
    choose-image-version
    use-bedrock-bearer-token
+   configure-codex
+   configure-claude-code
+   configure-pi
+   configure-omp
    browse-sessions
    run-containers-without-launch
    troubleshooting

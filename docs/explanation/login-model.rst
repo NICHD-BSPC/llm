@@ -37,7 +37,7 @@ Copying the relevant credential files is simpler.
 
 :ref:`refresh` automates this. Locally, it is just running :cmd:`codex login`
 and :cmd:`aws sso login` (but only if you're not already logged in). It knows
-what files need to be transported to the remote host (see :doc:`/config-files`
+what files need to be transported to the remote host (see :ref:`config-files`
 for these) and takes care of the ``rsync`` commands for that as well.
 
 For AWS/Bedrock specifically, :ref:`refresh` does not copy the
@@ -48,8 +48,8 @@ for how that mechanism works.
 
 Because the remote runs entirely off these exported credentials and cannot
 refresh them independently, they expire on the usual STS schedule (typically ~1
-hour) and you must re-run :ref:`refresh` to push fresh ones; see the warning in
-:doc:`/aws-sso`.
+hour) and you must re-run :ref:`refresh` to push fresh ones; see
+:ref:`refresh-remote-sessions`.
 
 Note that this mechanism of copying credentials to other systems is also one of
 the approaches suggested in the `Codex auth documentation

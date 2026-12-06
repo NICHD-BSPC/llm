@@ -26,7 +26,7 @@ Step 1. Initial AWS SSO setup
 This first section needs to be done once to make sure accounts are connected
 and you can authenticate.
 
-1. **Set up AWS SSO.**  See :nih:`NIH-specific` :doc:`aws-sso` for the full
+1. **Set up AWS SSO.**  See :nih:`NIH-specific` :ref:`set-up-aws-sso` for the full
    walkthrough. This includes setting up your group for access, installing AWS
    CLI v2, and authenticating. You should be able to successfully log in on
    your local machine with :cmd:`aws sso login`.

@@ -78,15 +78,15 @@ bundle is missing and suggests creating it with :cmd:`refresh.py`. Explicit
 profiles and static credentials supplied with ``--env`` do not produce this
 warning.
 
-In short:
-
-.. code-block:: text
-
-   Host AWS_PROFILE -> refresh.py source profile
-   Managed llm-export -> default container profile
-
-Remote hosts normally leave ``AWS_PROFILE`` unset. To request a different
+Which ``AWS_PROFILE`` to set on the local machine, a remote host, and inside
+the container is described in :ref:`env-aws-profile`. To request a different
 container profile, use ``launch.py --env AWS_PROFILE=...`` explicitly.
+
+When an AWS profile is selected, :ref:`launch` deliberately removes direct
+access-key, secret-key, and session-token variables so stale environment
+credentials cannot shadow the profile's provider. Explicit static credentials
+supplied with ``--env`` are a separate supported mode and take precedence over
+profile auto-selection.
 
 ``AWS_BEARER_TOKEN_BEDROCK`` is a separate fixed bearer token, primarily for
 clients that do not use the AWS SDK; see :ref:`bedrock-keys`. It is protected by
@@ -96,7 +96,7 @@ is not the managed ``llm-export`` profile.
 If host proxy variables are set, :file:`launch.py` passes them through to the
 container.
 
-See :doc:`/config-files` for what those files and directories contain.
+See :ref:`config-files` for what those files and directories contain.
 
 Container user
 --------------

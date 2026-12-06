@@ -124,6 +124,6 @@ Steps to support a new agent in the container and :file:`launch.py`:
   architectures, assert the installed version, and add a
   ``publish_harness_tags`` call so ``<tool>-latest`` and ``<tool>-<version>``
   tags are published
-- Document credential and config files in :doc:`config-files`, add a
+- Document credential and config files in :ref:`config-files`, add a
   getting-started page (or section), and update :ref:`troubleshooting` and
   :doc:`changelog </reference/changelog>`
