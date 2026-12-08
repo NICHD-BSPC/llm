@@ -80,7 +80,7 @@ def build_parser():
     parser.add_argument(
         "--arch",
         default=ARCH,
-        help="Container platform (default: %(default)s)",
+        help="Container platform (default: host architecture, linux/arm64 or linux/amd64)",
     )
     parser.add_argument(
         "--no-cache",

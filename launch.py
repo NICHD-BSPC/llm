@@ -1453,7 +1453,10 @@ def build_parser():
             if platform.machine().lower() in ("arm64", "aarch64")
             else "linux/amd64"
         ),
-        help="Container platform for podman (default: %(default)s, needs to match arch given to build.py)",
+        help=(
+            "Container platform for podman (default: host architecture, "
+            "linux/arm64 or linux/amd64; needs to match arch given to build.py)"
+        ),
     )
     parser.add_argument(
         "--sif-path",
