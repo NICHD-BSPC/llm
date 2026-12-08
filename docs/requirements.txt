@@ -1,2 +1,5 @@
 sphinx
 furo
+sphinx-design
+sphinx-reredirects
+sphinx-argparse-cli

@@ -80,6 +80,48 @@ class RefreshAwsTests(unittest.TestCase):
         self.assertNotIn("~/.aws/sso", paths)
         self.assertNotIn("~/.aws/config", paths)
 
+    def test_omp_transfer_paths(self):
+        auth = {"~/.codex/auth.json", "~/.aws/llm-export"}
+        config = {
+            "~/.omp/agent/config.yml",
+            "~/.omp/agent/skills",
+            "~/.omp/agent/extensions",
+        }
+        self.assertEqual(set(refresh.transfer_paths("omp", False)), auth)
+        self.assertEqual(set(refresh.transfer_paths("omp", True)), auth | config)
+        self.assertEqual(
+            set(refresh.transfer_paths("omp", True, include_aws_export=False)),
+            (auth | config) - {"~/.aws/llm-export"},
+        )
+        all_paths = set(refresh.transfer_paths("all", True))
+        self.assertTrue(config <= all_paths)
+        self.assertEqual(
+            {path for path in all_paths if path.startswith("~/.omp")}, config
+        )
+        self.assertFalse(
+            any(path.startswith("~/.omp") for path in refresh.transfer_paths("all", False))
+        )
+
+    def test_omp_refreshes_shared_credentials_and_pushes_full_config(self):
+        args = refresh.parse_args(["--kind", "omp", "--full", "--remote", "cluster"])
+        credentials = valid_credentials()
+        with (
+            mock.patch.object(refresh, "parse_args", return_value=args),
+            mock.patch.object(refresh, "ensure_aws_credentials", return_value=credentials) as ensure,
+            mock.patch.object(refresh, "write_managed_aws_bundle") as write,
+            mock.patch.object(refresh, "refresh_codex") as codex,
+            mock.patch.object(refresh, "convert_codex_auth_to_pi") as convert,
+            mock.patch.object(refresh, "rsync_paths") as rsync,
+        ):
+            self.assertEqual(refresh.main(), 0)
+        ensure.assert_called_once()
+        write.assert_called_once_with(credentials)
+        codex.assert_called_once()
+        convert.assert_called_once()
+        rsync.assert_called_once_with(
+            paths=refresh.transfer_paths("omp", True), user=args.user, remote="cluster"
+        )
+
     def test_process_credentials_validation_rejects_invalid_exports(self):
         with self.assertRaises(TypeError):
             refresh.validate_aws_process_credentials([])

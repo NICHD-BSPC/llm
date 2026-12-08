@@ -270,7 +270,8 @@ def probe_remote(target):
     return [source for source in SOURCES if source[1] in found]
 
 
-def parse_args(argv=None):
+def build_parser():
+    """Build the argument parser."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--port", type=int, default=8080, help="host port (default: 8080)"
@@ -282,8 +283,14 @@ def parse_args(argv=None):
     remote_group.add_argument(
         "--remote-only", help="serve only sessions from this host"
     )
-    parser.add_argument("--user", default=getpass.getuser(), help="remote username")
-    parser.add_argument("--image", default="ghcr.io/kenn-io/agentsview:latest")
+    parser.add_argument(
+        "--user", default=getpass.getuser(),
+        help="remote username (default: your local username)",
+    )
+    parser.add_argument(
+        "--image", default="ghcr.io/kenn-io/agentsview:latest",
+        help="agentsview image (default: %(default)s)",
+    )
     parser.add_argument(
         "--volume", help="Podman data volume (default: agentsview-data[-HOST])"
     )
@@ -293,6 +300,11 @@ def parse_args(argv=None):
     parser.add_argument(
         "--detach", "-d", action="store_true", help="run in background (local only)"
     )
+    return parser
+
+
+def parse_args(argv=None):
+    parser = build_parser()
     args = parser.parse_args(argv)
     if not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")

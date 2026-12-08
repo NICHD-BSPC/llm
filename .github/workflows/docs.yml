@@ -8,13 +8,19 @@ on:
       - "docs/**"
       - ".github/workflows/docs.yml"
       - "README.md"
-      - "docs/requirements.txt"
+      # The CLI reference is generated from these scripts' argparse parsers,
+      # and docs/reference/changelog.rst is a symlink to CHANGELOG.rst.
+      - "*.py"
+      - "CHANGELOG.rst"
   pull_request:
     paths:
       - "docs/**"
       - ".github/workflows/docs.yml"
       - "README.md"
-      - "docs/requirements.txt"
+      # The CLI reference is generated from these scripts' argparse parsers,
+      # and docs/reference/changelog.rst is a symlink to CHANGELOG.rst.
+      - "*.py"
+      - "CHANGELOG.rst"
   workflow_dispatch:
 
 permissions:
@@ -40,7 +46,7 @@ jobs:
         run: pip install -r docs/requirements.txt
 
       - name: Build documentation
-        run: make -C docs html
+        run: make -C docs html  # SPHINXOPTS in docs/Makefile turns warnings into errors
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

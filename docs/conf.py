@@ -1,21 +1,25 @@
 from datetime import datetime
 
 project = "LLM Tools"
-author = "NIH"
-copyright = f"{datetime.now().year}, NIH"
+author = ""
+copyright = f"{datetime.now().year}"
 import sys
-sys.path.insert(0, ".")
+from pathlib import Path
+# The scripts in the repo root are imported by sphinx_argparse_cli.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 extensions = [
     "sphinx.ext.autodoc",
     "sphinx.ext.githubpages",
     "sphinx.ext.intersphinx",
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
-    "details_ext",
+    "sphinx_design",
+    "sphinx_reredirects",
+    "sphinx_argparse_cli",
 ]
 
 templates_path = ["_templates"]
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "MIGRATION.md"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 html_theme = "furo"
 html_static_path = ["_static"]
@@ -47,3 +51,22 @@ intersphinx_mapping = {
 }
 
 pygments_style = "default"
+
+# Old page URLs -> new locations (paths are relative to the old page).
+redirects = {
+    "certificates": "how-to/use-enterprise-certificates.html",
+    "bedrock-keys": "how-to/use-bedrock-bearer-token.html",
+    "troubleshooting": "how-to/troubleshooting.html",
+    "ai-disclosure": "about/ai-disclosure.html",
+    # Most inbound links to the old tools page were about launch.py.
+    "tools": "reference/launch.html",
+    "running-containers": "explanation/why-containers.html",
+    "aws-sso": "how-to/set-up-aws-sso.html",
+    "config-files": "reference/config-files.html",
+    "getting-started-codex": "tutorials/first-container.html",
+    "getting-started-claude": "tutorials/bedrock-agent.html",
+    "getting-started-pi": "tutorials/bedrock-agent.html",
+    "tips": "explanation/working-with-agents.html",
+    "developer": "how-to/developers/build-images.html",
+    "CHANGELOG": "reference/changelog.html",
+}

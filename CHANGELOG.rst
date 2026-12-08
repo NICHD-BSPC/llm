@@ -1,5 +1,14 @@
+.. _changelog:
+
 Changelog
 =========
+
+2026-12-07
+----------
+
+- Documentation reorganization using the idea of `Diataxis
+  <https://diataxis.fr/>`__. Old page URLs redirect to their new locations.
+- OMP config files are now properly copied over with ``refresh.py --remote``.
 
 2026-12-05
 ----------

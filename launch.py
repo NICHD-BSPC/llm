@@ -1453,7 +1453,10 @@ def build_parser():
             if platform.machine().lower() in ("arm64", "aarch64")
             else "linux/amd64"
         ),
-        help="Container platform for podman (default: %(default)s, needs to match arch given to build.py)",
+        help=(
+            "Container platform for podman (default: host architecture, "
+            "linux/arm64 or linux/amd64; needs to match arch given to build.py)"
+        ),
     )
     parser.add_argument(
         "--sif-path",
@@ -1464,7 +1467,7 @@ def build_parser():
         "--allow-host-binds",
         action="store_true",
         help=(
-            "Keep host SINGULARITY_/APPTAINER_ BIND/BINDPATH/MOUNT variables, "
+            "Keep host SINGULARITY/APPTAINER BIND, BINDPATH, and MOUNT variables, "
             "letting them add mounts. By default they are removed from the "
             "environment of singularity (singularity only)"
         ),

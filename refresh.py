@@ -74,6 +74,16 @@ CREDENTIAL_PATHS = {
             "~/.aws/llm-export",
         ),
     },
+    "omp": {
+        "auth": ("~/.codex/auth.json", "~/.aws/llm-export"),
+        "full": (
+            "~/.omp/agent/config.yml",
+            "~/.omp/agent/skills",
+            "~/.omp/agent/extensions",
+            "~/.codex/auth.json",
+            "~/.aws/llm-export",
+        ),
+    },
     "pi": {
         # Include auth.json to support ChatGPT Enterprise login, where we
         # convert the codex login auth.json into something that Pi can use
@@ -530,10 +540,15 @@ def bedrock_export_command(profile=None, credential_expiration=None):
     return f"export AWS_BEARER_TOKEN_BEDROCK={shlex.quote(token)}"
 
 
-def parse_args(argv=None) -> argparse.Namespace:
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser."""
     user = getpass.getuser()
-    argv = list(sys.argv[1:] if argv is None else argv)
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(
+        description=(
+            "Refresh local Codex and AWS credentials, and optionally push "
+            "them to a remote host."
+        ),
+    )
     ap.add_argument("--remote", help="remote hostname")
     ap.add_argument(
         "--full",
@@ -547,7 +562,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     )
     ap.add_argument(
         "--kind",
-        choices=("claude", "codex", "pi", "all"),
+        choices=("claude", "codex", "pi", "omp", "all"),
         default="all",
         help="Which credential set to sync (default: %(default)s)",
     )
@@ -580,9 +595,14 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument(
         "--user",
         default=user,
-        help="username for remote, defaults to %(default)s",
+        help="username for remote (default: your local username)",
     )
-    return ap.parse_args(argv)
+    return ap
+
+
+def parse_args(argv=None) -> argparse.Namespace:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    return build_parser().parse_args(argv)
 
 
 def transfer_paths(kind: str, full: bool, include_aws_export: bool = True) -> list[str]:
@@ -643,8 +663,8 @@ def main() -> int:
             return 1
         return 0
 
-    refresh_aws = args.kind in ("all", "claude", "pi")
-    refresh_openai = args.kind in ("all", "codex", "pi")
+    refresh_aws = args.kind in ("all", "claude", "pi", "omp")
+    refresh_openai = args.kind in ("all", "codex", "pi", "omp")
 
     if refresh_aws:
         LOGGER.info(
