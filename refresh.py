@@ -74,6 +74,16 @@ CREDENTIAL_PATHS = {
             "~/.aws/llm-export",
         ),
     },
+    "omp": {
+        "auth": ("~/.codex/auth.json", "~/.aws/llm-export"),
+        "full": (
+            "~/.omp/agent/config.yml",
+            "~/.omp/agent/skills",
+            "~/.omp/agent/extensions",
+            "~/.codex/auth.json",
+            "~/.aws/llm-export",
+        ),
+    },
     "pi": {
         # Include auth.json to support ChatGPT Enterprise login, where we
         # convert the codex login auth.json into something that Pi can use
@@ -552,7 +562,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument(
         "--kind",
-        choices=("claude", "codex", "pi", "all"),
+        choices=("claude", "codex", "pi", "omp", "all"),
         default="all",
         help="Which credential set to sync (default: %(default)s)",
     )
@@ -653,8 +663,8 @@ def main() -> int:
             return 1
         return 0
 
-    refresh_aws = args.kind in ("all", "claude", "pi")
-    refresh_openai = args.kind in ("all", "codex", "pi")
+    refresh_aws = args.kind in ("all", "claude", "pi", "omp")
+    refresh_openai = args.kind in ("all", "codex", "pi", "omp")
 
     if refresh_aws:
         LOGGER.info(
