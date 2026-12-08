@@ -1,11 +1,10 @@
 from datetime import datetime
 
 project = "LLM Tools"
-author = "NIH"
-copyright = f"{datetime.now().year}, NIH"
+author = ""
+copyright = f"{datetime.now().year}"
 import sys
 from pathlib import Path
-sys.path.insert(0, ".")
 # The scripts in the repo root are imported by sphinx_argparse_cli.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 extensions = [
@@ -14,14 +13,13 @@ extensions = [
     "sphinx.ext.intersphinx",
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
-    "details_ext",
     "sphinx_design",
     "sphinx_reredirects",
     "sphinx_argparse_cli",
 ]
 
 templates_path = ["_templates"]
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "MIGRATION.md"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 html_theme = "furo"
 html_static_path = ["_static"]
@@ -60,7 +58,8 @@ redirects = {
     "bedrock-keys": "how-to/use-bedrock-bearer-token.html",
     "troubleshooting": "how-to/troubleshooting.html",
     "ai-disclosure": "about/ai-disclosure.html",
-    "tools": "reference/index.html",
+    # Most inbound links to the old tools page were about launch.py.
+    "tools": "reference/launch.html",
     "running-containers": "explanation/why-containers.html",
     "aws-sso": "how-to/set-up-aws-sso.html",
     "config-files": "reference/config-files.html",
