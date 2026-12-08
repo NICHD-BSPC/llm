@@ -9,8 +9,10 @@ all tags and :ref:`images-created` for when they move.
 
 .. note::
 
-   You should NOT update the harnesses yourself, since as soon as you exit the
-   container you'll lose those changes. Pick a newer image instead.
+   If a harness version was just released and you are getting notifications
+   that you should update it, you should NOT update the harnesses yourself --
+   as soon as you exit the container you'll lose those changes. Images are
+   built daily, so the next day's image should be updated.
 
 Choose a published tag
 ----------------------
@@ -32,15 +34,16 @@ To stay on the published images but choose a different tag, use ``--tag``:
    launch.py --backend podman --pull codex
 
 A version tag such as ``codex-0.125.0`` fixes the harness version but not the
-image contents; only a registry digest does that. With Singularity:
+image contents. If you need to pin perfectly to all the image contents, use an
+registry digest:
 
 .. code-block:: bash
 
    launch.py --backend singularity --sif-path oras://ghcr.io/nichd-bspc/llm-sif@sha256:… codex
 
-``--pull`` works only with Podman. With Podman, the launcher already pulls when
-the registry has a different image than the local one
-(``podman run --pull=newer``) and uses the local image when you are offline.
+
+With Podman, the launcher already pulls when the registry has a newer image
+than the local one the registry has a different image than the local one
 Singularity manages its own registry cache; you can also use a downloaded local
 SIF.
 

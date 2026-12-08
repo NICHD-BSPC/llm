@@ -1,7 +1,7 @@
 .. _agentsview:
 
-``agentsview.py``
-=================
+:cmd:`agentsview.py`
+====================
 
 Browse Claude, Pi, OMP, and Codex sessions using
 `agentsview <https://github.com/kenn-io/agentsview>`__ running in a Podman image.
@@ -26,7 +26,7 @@ trends. All data stays local, and telemetry is disabled.
 Behavior
 --------
 
-The script rewrites ``/data/config.toml`` on every run. This is needed to
+The script rewrites :file:`/data/config.toml` on every run. This is needed to
 configure the local and remote sessions, but it means that settings changed in
 the agentsview UI are not saved between runs.
 
@@ -35,7 +35,8 @@ pulls a snapshot for each host with rsync into a private temporary directory,
 and removes it when the foreground server exits. Run again to refresh.
 ``--remote`` is repeatable; ``--remote-only`` serves one remote without local
 sessions. Both take plain hostnames; ``--user`` applies to every remote.
-``--detach`` is local-only.
+``--detach`` is local-only. Symlinked session directories on the remote are
+followed, and pulled paths are checked before the container starts.
 
 .. seealso::
 

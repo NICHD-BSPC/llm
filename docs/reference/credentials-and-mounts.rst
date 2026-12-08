@@ -4,22 +4,59 @@ Credentials and mounts
 ======================
 
 Mounts and AWS credential handling by :cmd:`launch.py`. For why the mounts are
-so restrictive, see :ref:`container-notes-persistent-mounts`.
+so restrictive, see :ref:`container-notes-persistent-mounts`; for what this
+does *not* protect, see :ref:`isolation-limits`.
 
 Default config and credential mounts
 ------------------------------------
 
-By default, :cmd:`launch.py` mounts the current working directory.
+By default, :cmd:`launch.py` mounts the current working directory
+**read-write** at the same path (``--global-read-only``, ``--ro``, ``--mask``
+and ``--workspace-mount`` change this; see :ref:`mount-and-protect-files`).
 
-Also by default, it mounts the following host paths in a tool-specific manner
-into :file:`/home/devuser` inside the container when they exist:
+It also mounts the following host paths, when they exist, into
+:file:`/home/devuser` inside the container:
 
-- :cmd:`launch.py codex`: :file:`~/.codex`
-- :cmd:`launch.py claude`: :file:`~/.claude` and :file:`~/.claude.json`
-- :cmd:`launch.py pi`: :file:`~/.pi`
-- :cmd:`launch.py omp`: :file:`~/.omp`
-- :cmd:`launch.py shell`: :file:`~/.codex`, :file:`~/.claude`,
-  :file:`~/.claude.json`, :file:`~/.pi`, and :file:`~/.omp`
+.. list-table::
+   :header-rows: 1
+   :widths: 22 48 30
+
+   * - Subcommand
+     - Host paths
+     - Access
+   * - ``codex``
+     - :file:`~/.codex`
+     - read-write
+   * - ``claude``
+     - :file:`~/.claude`, :file:`~/.claude.json`
+     - read-write
+   * - ``pi``
+     - :file:`~/.pi`
+     - read-write
+   * - ``omp``
+     - :file:`~/.omp`
+     - read-write
+   * - ``shell``
+     - all of the above
+     - read-write
+   * - any, with Bedrock enabled
+     - :file:`~/.aws/llm-export` or :file:`~/.aws`, depending on the mode
+       (:ref:`below <aws-auth-modes>`)
+     - read-only
+   * - ``claude``, ``codex``, ``shell``
+     - site policy directories (:ref:`below <site-policy>`)
+     - read-only
+   * - any, with ``--certs``
+     - the PEM bundle, at :file:`/tmp/llm-devcontainer-cert.pem`
+     - read-only
+
+The agent config directories are read-write so that sessions, settings and
+logins persist. That also means the agent can change its own host
+configuration; see :ref:`isolation-limits`.
+
+For ``codex`` and ``shell``, parts of :file:`~/.codex` used by the Codex daemon
+are overlaid with per-container temporary directories; see
+:ref:`isolation-codex-daemon`.
 
 For ``omp`` and ``shell``, the Codex access token in :file:`~/.codex/auth.json`
 is additionally passed as ``OPENAI_CODEX_OAUTH_TOKEN`` (via the private
@@ -28,75 +65,84 @@ provider. The token is read at launch; if it is expired, it is skipped with
 a warning. Run :cmd:`refresh.py --kind codex` to renew it. OMP prefers a stored
 ``/login`` credential over this variable.
 
-Amazon Bedrock credential mounts are added under these circumstances:
+See :ref:`config-files` for what those files and directories contain, and
+:ref:`launchenv` for the variables set alongside them.
+
+.. _aws-auth-modes:
+
+AWS authentication modes and precedence
+---------------------------------------
+
+AWS handling is enabled per subcommand:
 
 - ``claude``: when ``CLAUDE_CODE_USE_BEDROCK=1``
 - ``pi``: when ``PI_USE_BEDROCK=1``
 - ``omp``: when ``OMP_USE_BEDROCK=1``
 - ``shell``: when any of those three variables is ``1``
 
-If the managed bundle under :file:`~/.aws/llm-export` is valid, ``launch.py``
-automatically uses the ``llm-export`` profile unless an AWS profile or static
-credentials were explicitly supplied with ``--env``. An inherited host
-``AWS_PROFILE`` remains the source-profile default for :cmd:`refresh.py`, but
-the valid managed bundle takes priority for the container. Only the managed
-bundle is mounted in this mode, read-only. An explicit or fallback non-managed
-AWS profile mounts :file:`~/.aws` read-only; static credentials do not add an
-AWS mount.
+:cmd:`launch.py` then uses the first of these modes that applies:
 
-Automatic selection requires more than the presence of a file: :cmd:`launch.py`
-checks the managed config, exact ``credential_process`` path, process JSON
-fields and expiration, and private credential-file permissions. If a managed
-bundle exists but is invalid and no explicit launcher override was supplied,
-launch fails early and asks you to run :cmd:`refresh.py` rather than falling
-back to inherited credentials.
+.. list-table::
+   :header-rows: 1
+   :widths: 4 20 30 22 24
 
-AWS authentication modes and precedence
----------------------------------------
+   * - #
+     - Mode
+     - Trigger
+     - Mounted (read-only)
+     - Environment
+   * - 1
+     - Explicit static credentials
+     - ``--env AWS_ACCESS_KEY_ID=... --env AWS_SECRET_ACCESS_KEY=...``
+     - nothing
+     - keys via the private env file; ``AWS_PROFILE`` removed
+   * - 2
+     - Explicit profile
+     - ``--env AWS_PROFILE=...``
+     - :file:`~/.aws` (or only :file:`~/.aws/llm-export` if the profile is
+       ``llm-export``)
+     - that ``AWS_PROFILE``; static keys removed
+   * - 3
+     - Managed profile
+     - :file:`~/.aws/llm-export` exists and no explicit override
+     - :file:`~/.aws/llm-export` only
+     - ``AWS_PROFILE=llm-export``, ``AWS_CONFIG_FILE``; static keys removed
+   * - 4
+     - Inherited profile fallback
+     - no managed bundle; host ``AWS_PROFILE`` set
+     - :file:`~/.aws`
+     - host ``AWS_PROFILE``; static keys removed
+   * - 5
+     - Inherited static fallback
+     - no managed bundle or profile; complete key pair in the host environment
+     - nothing
+     - host keys via the private env file
 
-Bedrock launches distinguish these credential sources, in order:
+Notes:
 
-1. **Explicit static credentials.** A complete access-key and secret-key pair
-   supplied with repeatable ``--env`` options takes precedence. It is delivered
-   through a private temporary environment file and does not add an AWS mount.
-2. **Explicit profile.** ``AWS_PROFILE`` supplied with ``--env`` selects that
-   profile. The full host :file:`~/.aws` directory is mounted read-only because
-   an arbitrary profile may use shared credentials, SSO cache files, or its own
-   ``credential_process``.
-3. **Managed profile.** With neither explicit override, a valid managed bundle
-   is selected as ``llm-export`` and only :file:`~/.aws/llm-export` is mounted
-   read-only. An existing invalid bundle fails with a refresh instruction
-   rather than silently changing AWS identity.
-4. **Inherited profile fallback.** Without a managed bundle, an inherited host
-   ``AWS_PROFILE`` selects that profile and mounts :file:`~/.aws` read-only.
-5. **Inherited static fallback.** If no profile or managed bundle exists, a
-   complete access-key and secret-key pair inherited from the host is supported
-   without an AWS mount. Partial static credentials fail validation.
-
-When either inherited fallback is used, :cmd:`launch.py` warns that the managed
-bundle is missing and suggests creating it with :cmd:`refresh.py`. Explicit
-profiles and static credentials supplied with ``--env`` do not produce this
-warning.
+- Mode 2 mounts all of :file:`~/.aws` because an arbitrary profile may use
+  shared credentials, SSO cache files, or its own ``credential_process``.
+- Mode 3 requires more than the presence of a file: :cmd:`launch.py` checks the
+  managed config, exact ``credential_process`` path, process JSON fields and
+  expiration, and private credential-file permissions. If the bundle exists but
+  is invalid, launch fails and asks you to run :cmd:`refresh.py`, rather than
+  silently falling back to a different AWS identity.
+- A valid managed bundle takes priority over an inherited host
+  ``AWS_PROFILE``. The host ``AWS_PROFILE`` is still the source-profile default
+  for :cmd:`refresh.py`.
+- Modes 4 and 5 print a warning that the managed bundle is missing and suggest
+  creating it with :cmd:`refresh.py`. Partial static credentials fail
+  validation.
+- Static keys are removed whenever a profile is selected so stale environment
+  credentials cannot shadow the profile's provider.
 
 Which ``AWS_PROFILE`` to set on the local machine, a remote host, and inside
-the container is described in :ref:`env-aws-profile`. To request a different
-container profile, use ``launch.py --env AWS_PROFILE=...`` explicitly.
-
-When an AWS profile is selected, :ref:`launch` deliberately removes direct
-access-key, secret-key, and session-token variables so stale environment
-credentials cannot shadow the profile's provider. Explicit static credentials
-supplied with ``--env`` are a separate supported mode and take precedence over
-profile auto-selection.
+the container is described in :ref:`env-aws-profile`.
 
 ``AWS_BEARER_TOKEN_BEDROCK`` is a separate fixed bearer token, primarily for
 clients that do not use the AWS SDK; see :ref:`bedrock-keys`. It is protected by
 the same temporary environment-file handling when passed with ``--env``, but it
 is not the managed ``llm-export`` profile.
-
-If host proxy variables are set, :file:`launch.py` passes them through to the
-container.
-
-See :ref:`config-files` for what those files and directories contain.
 
 Container user
 --------------

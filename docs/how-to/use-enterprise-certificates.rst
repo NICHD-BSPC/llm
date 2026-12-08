@@ -11,9 +11,29 @@ Symptoms
 --------
 
 The container cannot see certificates installed on the host, so connections
-fail on a VPN or certain enterprise networks. Symptoms include ``apt`` output lines
-starting with ``Ign:`` during image builds, and connection errors from agent
-tools at runtime.
+fail on a VPN or certain enterprise networks.
+
+Certificates needed but not set
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- ``CERTIFICATE_VERIFY_FAILED`` or ``MCP startup failed`` errors from agent
+  tools at runtime (see :ref:`ts-ssl-tls` for a full example).
+- Codex: ``Error loading configuration: Failed to load cloud config bundle
+  (workspace-managed policies)``.
+- :cmd:`apt` output lines starting with ``Ign:`` during image builds.
+
+Certificates set but not needed
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+For example, off VPN:
+
+- Codex: ``Falling back from WebSockets to HTTPS transport. stream disconnected
+  before completion: invalid peer certificate: UnknownIssuer``. Omit
+  ``--certs`` and unset ``LLM_DEVCONTAINER_CERTS``.
+
+Being on an enterprise network may not need certificates while a VPN
+connection to the same network does, so you may need to switch between the
+two.
 
 Pass your certificates to the container
 ---------------------------------------
@@ -29,17 +49,17 @@ the NIH network):
 
 Then either:
 
-1. Set the environment variable in :file:`~/.bashrc`:
+- Set the environment variable in :file:`~/.bashrc`:
 
-   .. code-block:: bash
+  .. code-block:: bash
 
-      export LLM_DEVCONTAINER_CERTS=~/certs.pem
+     export LLM_DEVCONTAINER_CERTS=~/certs.pem
 
-2. Or pass ``--certs`` to :cmd:`launch.py` for one-off use:
+- Pass ``--certs`` to :cmd:`launch.py` for one-off use:
 
-   .. code-block:: bash
+  .. code-block:: bash
 
-      launch.py --certs ~/certs.pem codex
+     launch.py --certs ~/certs.pem codex
 
 The environment variable is only read by :cmd:`launch.py`. To use the same
 file during image builds, pass it explicitly with :cmd:`build.py --certs

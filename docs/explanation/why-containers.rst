@@ -56,4 +56,5 @@ system such as a shared HPC cluster.
 .. warning::
 
    These containers do NOT lock down network access -- they are primarily
-   intended to lock down inappropriate filesystem access.
+   intended to lock down inappropriate filesystem access. See
+   :ref:`isolation-limits` for everything they do not protect against.

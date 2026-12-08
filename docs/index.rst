@@ -1,72 +1,97 @@
 LLM containers
 ==============
 
-In `NICHD's Bioinformatics and Scientific Programming Core
-<https://www.nichd.nih.gov/about/org/dir/other-facilities/cores/bioinformatics>`__,
-we wanted to use multiple LLM agent tools in a secure way on multiple systems.
-
-Specifically, we wanted to run agents in isolated containers to prevent them
-from seeing arbitrary directories on the system. See :ref:`why-containers` for
-more on this topic.
-
-When everything is set up, usage looks like this:
+Run command-line LLM agents with enterprise authentication running in isolated
+containers (see :ref:`why-containers`):
 
 .. code-block:: bash
 
    refresh.py        # refresh credentials if needed
    launch.py codex   # run Codex in a container
-   launch.py claude  # or Claude Code
-   launch.py pi      # or pi
-   launch.py omp     # or OMP
 
-Or, to use on a remote machine:
+Or instead of ``codex``, use ``claude``, ``pi``, or ``omp``.
 
-.. code-block:: bash
-
-   # Run this on a *local* machine to refresh and push credentials to the
-   # right place on the remote.
-   refresh.py --remote $REMOTE_HOST
-
-   # then log in to the remote host and run:
-   launch.py codex  # or claude, pi, or omp
-
-You can hide directories or make them read-only; you can mount conda
-environments to make tools available inside the container; you can mount
-arbitrary other directories. The point though is that you do these things
-*deliberately* and *explicitly* instead of letting the agent dig around for
-what it wants:
+Choose what the agent can see and change: make directories read-only or hide
+them behind empty directories inside the container.
 
 .. code-block:: bash
 
-   # --ro:        agent can read, but not write, my/read-only/dir
-   # --mask:      agent only sees an empty directory for secret/dir
-   # --conda-env: agent can use the executables in path/to/conda/env
-   # --certs:     custom CA bundle, e.g. for running over VPN
-   launch.py \
-     --ro my/read-only/dir \
-     --mask secret/dir \
-     --conda-env path/to/conda/env \
-     --certs ~/certs.pem \
-     codex
+   # --ro:   agent can read data/ dir, but cannot modify it
+   # --mask: agent sees an empty directory in place of proj/secrets
+   launch.py --ro data/ --mask proj/secrets codex
 
-**Multiple agent harnesses** depending on your preferences:
+See :ref:`mount-and-protect-files` for more control over the container's files.
 
-- `Codex CLI <https://developers.openai.com/codex/cli>`__, using models hosted by OpenAI enterprise using `ChatGPT Enterprise <https://openai.com/chatgpt/enterprise/>`__ authentication or `Amazon Bedrock <https://aws.amazon.com/bedrock/>`__ using `AWS SSO <https://aws.amazon.com/iam/identity-center/>`__.
-- `Claude Code CLI <https://code.claude.com/docs/en/overview>`__, using models hosted by Amazon Bedrock using AWS SSO.
-- `Pi coding agent <https://github.com/earendil-works/pi/tree/main/packages/coding-agent>`__, also using models hosted by Amazon Bedrock using AWS SSO.
-- `OMP <https://github.com/can1357/oh-my-pi>`__, using models hosted by Amazon Bedrock through the same AWS SSO credentials.
+Supported agents
+----------------
 
-**Multiple container runtimes** for different systems:
+.. warning::
 
-- `Podman <https://podman.io/>`__ images, for running containers on a local Mac
-- `Singularity <https://docs.sylabs.io/guides/latest/user-guide/>`__ images, for running containers on a Linux HPC system
+   Ensure you are using these tools in a manner approved for your environment.
 
-**Tools** to make it as easy as possible to authenticate and launch while still remaining secure:
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
 
-- :ref:`refresh` to refresh your credentials and optionally push them to a remote system
-- :ref:`launch` to launch a container running the LLM tool
-- :ref:`agentsview` to launch a container that lets you explore your sessions across models, harnesses, and machines.
-- ``build.py`` to build container images (only required if you want to build your own; you can use our hosted images)
+   * - Agent harness
+     - Model hosting
+     - Authentication
+   * - `Codex CLI <https://developers.openai.com/codex/cli>`__
+     - OpenAI or `Amazon Bedrock <https://aws.amazon.com/bedrock/>`__
+     - ChatGPT sign-in (`Enterprise workspace <https://openai.com/chatgpt/enterprise/>`__)
+       or `AWS IAM Identity Center (AWS SSO) <https://aws.amazon.com/iam/identity-center/>`__
+   * - `Claude Code CLI <https://code.claude.com/docs/en/overview>`__
+     - Amazon Bedrock
+     - AWS IAM Identity Center (AWS SSO)
+   * - `Pi coding agent <https://github.com/earendil-works/pi/tree/main/packages/coding-agent>`__
+     - OpenAI or Amazon Bedrock
+     - ChatGPT sign-in (Enterprise workspace)
+       or AWS IAM Identity Center (AWS SSO)
+   * - `OMP <https://github.com/can1357/oh-my-pi>`__
+     - OpenAI or Amazon Bedrock
+     - ChatGPT sign-in (Enterprise workspace)
+       or AWS IAM Identity Center (AWS SSO)
+
+Run locally on macOS with Podman or on Linux HPC systems with Singularity;
+see :ref:`container-runtimes`.
+
+
+Contents
+--------
+
+**New here?** Start with :ref:`startcodex`.
+
+.. grid:: 1 2 2 2
+   :gutter: 3
+
+   .. grid-item-card:: Tutorials
+      :link: tutorials/index
+      :link-type: doc
+
+      Step-by-step lessons, from your first containerized agent to Bedrock
+      and remote hosts.
+
+   .. grid-item-card:: How-to guides
+      :link: how-to/index
+      :link-type: doc
+
+      Recipes for specific tasks: refreshing credentials, mounting files,
+      configuring an agent, troubleshooting.
+
+   .. grid-item-card:: Reference
+      :link: reference/index
+      :link-type: doc
+
+      Every option of the scripts, the files they use, the environment
+      variables and image tags.
+
+   .. grid-item-card:: Explanation
+      :link: explanation/index
+      :link-type: doc
+
+      Why containers, how login and AWS credentials work, and what the
+      isolation does and doesn't cover.
+
 
 **See** https://github.com/nichd-bspc/llm **for code.**
 
@@ -75,39 +100,13 @@ what it wants:
    While most of this documentation applies to any type of system, there are
    some NIH-specific components that are indicated by :nih:`NIH-specific`.
 
-.. warning::
-
-   Ensure you are using these tools in a manner approved for your environment.
-
-Contents
---------
 
 .. toctree::
-   :maxdepth: 1
-   :caption: Tutorials
+   :maxdepth: 2
+   :hidden:
 
    tutorials/index
-
-.. toctree::
-   :maxdepth: 1
-   :caption: How-to guides
-
    how-to/index
-
-.. toctree::
-   :maxdepth: 1
-   :caption: Reference
-
    reference/index
-
-.. toctree::
-   :maxdepth: 1
-   :caption: Explanation
-
    explanation/index
-
-.. toctree::
-   :maxdepth: 1
-   :caption: About
-
    about/index

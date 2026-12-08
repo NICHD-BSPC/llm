@@ -7,22 +7,23 @@ AWS SSO is required for using Amazon Bedrock models, for example with Claude
 Code, Pi, and OMP. If you are only using Codex, you do not need this. See
 :ref:`aws-credential-flow` for why and how it works.
 
-1. :nih:`NIH-specific` Account provisioning
--------------------------------------------
+Step 1. :nih:`NIH-specific` Account provisioning
+------------------------------------------------
 
-.. warning::
+Other institutions will have a different process. Once you can log in to your
+institution's SSO start URL, continue to step 2, "AWS CLI v2 setup".
 
-   This section is :nih:`NIH-specific`; other institutions will have a different
-   process. Once you can successfully authenticate to the SSO start URL for your
-   institution, continue to step 2, "AWS CLI v2 setup".
+Before you start
+~~~~~~~~~~~~~~~~
 
-**Prerequisites:**
+- You have an AWS STRIDES account already set up (see `STRIDES
+  enrollment <https://cloud.nih.gov/enrollment/>`__). At NIH, the Bedrock
+  models are hosted in the `STRIDES <https://cloud.nih.gov>`__ environment.
+- You have the list of people to include in a security group who will be able
+  to log in to AWS.
 
-1. You have an AWS STRIDES account already set up (see `STRIDES
-   enrollment <https://cloud.nih.gov/enrollment/>`__). At NIH, the Bedrock
-   models are hosted in the `STRIDES <https://cloud.nih.gov>`__ environment.
-2. You have the list of people to include in a security group who will be able
-   to log in to AWS.
+Provision the accounts
+~~~~~~~~~~~~~~~~~~~~~~
 
 First, you need to get the relevant accounts added to the AWS Identity Center,
 which enables SSO. This is a manual setup on CIT's part since NIH's
@@ -30,7 +31,7 @@ integration with EntraID is not yet complete.
 
 This initial setup only needs to be done once per group.
 
-- Submit a `Cloud Operations Support Request <https://myitsm.nih.gov/nih_sd?id=nih_sd_sc_item&sys_id=db4dc8a91b41dc1001e9ea82f54bcb2c>`_
+- Submit a :nih:`NIH-specific` `Cloud Operations Support Request <https://myitsm.nih.gov/nih_sd?id=nih_sd_sc_item&sys_id=db4dc8a91b41dc1001e9ea82f54bcb2c>`_
   on ServiceNow. Include:
 
   - AWS account name and number
@@ -52,10 +53,14 @@ This initial setup only needs to be done once per group.
 .. tip::
 
    You are complete with this phase when you can successfully log in to
-   https://nih.awsapps.com/start.
+   :nih:`NIH-specific` https://nih.awsapps.com/start.
 
-2. AWS CLI v2 setup
--------------------
+Step 2. Install AWS CLI v2
+--------------------------
+
+.. note::
+
+   Start here if you already have accounts provisioned.
 
 AWS CLI v2 is used to authenticate with AWS. :ref:`refresh` uses it to log in
 and export credentials, and it is also useful for working with API keys
@@ -71,14 +76,10 @@ if you end up needing that; see :ref:`bedrock-keys` for more on this.
 .. tip::
 
    You are complete with this phase when you open a new terminal, run
-   :cmd:`aws` and get:
+   :cmd:`aws --version`, and the output starts with ``aws-cli/2.``.
 
-   .. code-block:: text
-
-      aws: [ERROR]: the following arguments are required: command
-
-3. Set up AWS SSO
------------------
+Step 3. Set up AWS SSO
+----------------------
 
 Run :cmd:`aws configure sso` and respond as follows.
 
@@ -88,6 +89,11 @@ replace it with your actual account number in every command.
 
 As part of this process, a browser window will open where you need to
 authenticate.
+
+.. note::
+
+   :nih:`NIH-specific` The start URL below is NIH's. Use your institution's SSO
+   start URL instead.
 
 .. code-block:: text
 
@@ -162,8 +168,8 @@ shared successfully and can be used until your session expires.
    successfully and can be used until your session expires. You can now close
    this tab."*
 
-Next
-----
+Next steps
+----------
 
 Run :ref:`refresh` to export short-lived credentials; see
 :ref:`refresh-credentials`.

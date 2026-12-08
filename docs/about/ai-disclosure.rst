@@ -28,7 +28,7 @@ following ways:
   then manually reviewed/fixed/edited).
 - The ``run-diagnostics`` and ``container-diagnostics`` scripts (and the idea of
   running with ``script`` to get around TTY requirements) used in testing
-- Drafting ``agentsview.py`` and documentation which were then manually
+- Drafting :file:`agentsview.py` and documentation which were then manually
   reviewed and edited. *All* agentsview tests were completely written by AI.
 - Isolating the Codex daemon per container (pointing it at the image's CLI
   build), with its documentation and regression tests.

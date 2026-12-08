@@ -3,19 +3,18 @@
 Refresh from a macOS Shortcut
 =============================
 
-:file:`refresh_macos_shortcut.sh` wraps ``refresh.py --remote`` so it can run
-from the macOS Shortcuts app (e.g., from the menu bar, a keyboard shortcut, or
-Siri) instead of a terminal. It shows desktop notifications as it goes and
-writes a log you can check if something goes wrong.
+With hourly refreshes needed for AWS credentials, any streamlining of that
+process is helpful. This page shows how to set up a keyboard shortcut that runs
+:cmd:`refresh.py --remote`.
 
-What it does:
+What this shortcut does:
 
 - Loads your SSH key into the agent using the passphrase saved in the login
-  keychain (``ssh-add --apple-load-keychain``), so the rsync to the remote does
+  keychain (:cmd:`ssh-add --apple-load-keychain`), so the rsync to the remote does
   not need a terminal prompt.
-- Runs ``refresh.py --remote HOST --user USER --notification-events``.
-- Shows notifications, like when :cmd:`refresh.py` is about to open a browser
-  for AWS SSO or Codex login, and success/failure.
+- Runs :cmd:`refresh.py --remote HOST --user USER --notification-events`.
+- Shows macOS notifications, like when :cmd:`refresh.py` is about to open
+  a browser for AWS SSO or Codex login, and success/failure.
 - If the only error was that the remote couldn't be contacted (e.g., you're not
   on VPN), then the log is not shown. Any other errors, the log is shown.
 
@@ -37,9 +36,9 @@ The script reads these environment variables:
      - no
      - Username on the remote (passed to ``--user``); defaults to ``$USER``
 
-Shortcuts runs scripts with a minimal environment, so your shell startup
-files are **not** read. Set the variables in the shortcut itself, or in a file
-that the shortcut sources.
+*Shortcuts* (the macOS app) runs scripts with a minimal environment, so your
+shell startup files are **not** read. Set the variables in the shortcut itself,
+or in a file that the shortcut sources.
 
 To set it up:
 
@@ -49,13 +48,14 @@ To set it up:
 
    .. code-block:: bash
 
-      export LLM_REMOTE_HOST=biowulf.nih.gov
+      export LLM_REMOTE_HOST=HOST         # e.g. biowulf.nih.gov
       export LLM_REMOTE_USER=myusername   # only if different from local $USER
       export LLM_REFRESH_SCRIPT="<path to refresh.py>"
       export PATH="<where aws cli is installed>:$PATH"
       "<path to refresh_macos_shortcut.sh>"
 
-   or, if you have those env vars stored somewhere else like :file:`~/.extra`,
+   or, if you have those env vars stored somewhere else like :file:`~/.extra`
+   and :file:`~/.path`,
 
    .. code-block:: bash
 

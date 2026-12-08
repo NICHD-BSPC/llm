@@ -17,7 +17,8 @@ inspect the effective settings and their location:
 Use Bedrock
 -----------
 
-OMP supports Amazon Bedrock directly through the standard AWS credential chain.
+OMP supports Amazon Bedrock through the standard AWS credential chain, using
+the same managed credentials as Claude Code (see :ref:`config-aws-export`).
 :cmd:`launch.py` looks for the ``OMP_USE_BEDROCK=1`` env var, so you'd need at
 least:
 
@@ -31,7 +32,7 @@ least:
 :nih:`NIH-specific` When choosing Bedrock models, use ones that start with
 ``us.``.
 
-``launch.py omp`` passes both ``OMP_*`` variables and OMP's compatible ``PI_*``
+:cmd:`launch.py omp` passes both ``OMP_*`` variables and OMP's compatible ``PI_*``
 settings variables from the host.
 
 Use ChatGPT Enterprise models

@@ -3,16 +3,20 @@
 Troubleshooting
 ===============
 
-This page collects common issues and how to diagnose them. When something
-goes wrong, start with :ref:`ts-general-checks` and then look for a section
-matching your symptoms.
+This page collects common issues and how to diagnose them. If you have an error
+message, search this page for it.
 
 .. _ts-general-checks:
 
 General checks
 --------------
 
-**Are the scripts on your PATH?**
+Are the scripts on your PATH?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``-bash: launch.py: command not found``
+
+``-bash: refresh.py: command not found``
 
 :file:`launch.py` must be available on every machine where you run containers
 (local and remote). :file:`refresh.py` is only needed on the local machine.
@@ -28,17 +32,24 @@ your ``PATH`` (see :ref:`getscripts`), or call the script by its full path.
 On a remote system it is easy to forget to download :file:`launch.py` or to
 put it somewhere that is not on the ``PATH``.
 
-**Are required environment variables set?**
+Are required environment variables set?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Many problems come down to missing or incorrect environment variables. Check
-the critical ones (on **each** system you are running containers on):
+Many problems come down to missing or incorrect environment variables.
+
+For example if ``PI_USE_BEDROCK`` is not available or not set to ``1``, then
+Bedrock models will not be available. 
+
+Check the critical ones (on **each** system you are running containers on):
 
 .. code-block:: bash
 
-   # For Claude Code / Pi with Bedrock
-   echo $CLAUDE_CODE_USE_BEDROCK   # should be 1 for Claude
-   echo $AWS_PROFILE               # locally, should be your account profile. Remote, should be empty
-   echo $AWS_REGION                # should be your region, e.g. us-east-1
+   # Any Bedrock agent (Claude Code, Pi, OMP)
+   echo $AWS_PROFILE               # locally: your SSO source profile. Remote: empty
+   echo $AWS_REGION                # your region, e.g. us-east-1
+
+   # For Claude Code
+   echo $CLAUDE_CODE_USE_BEDROCK   # should be 1
 
    # For Pi with Bedrock
    echo $PI_USE_BEDROCK            # should be 1
@@ -46,17 +57,25 @@ the critical ones (on **each** system you are running containers on):
    # For OMP with Bedrock
    echo $OMP_USE_BEDROCK           # should be 1
 
-If any of these are blank, add them to your :file:`~/.bashrc` (or equivalent)
-and source it or open a new terminal.
+If any of these are wrong, fix them in your :file:`~/.bashrc` (or equivalent)
+and source it or open a new terminal. See :ref:`env-aws-profile` for where
+``AWS_PROFILE`` should and should not be set.
 
-**Do the credential files exist?**
+Do the credential files exist?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Credential errors in Bedrock are normal and are fixed by running
+:ref:`refresh`.
+
+However if the issue persists, or you get credential errors for Codex, check
+that these exist:
 
 .. code-block:: bash
 
    # Codex
    ls ~/.codex/auth.json
 
-   # Claude / Pi managed AWS export
+   # Managed AWS export (any Bedrock agent)
    ls ~/.aws/llm-export/config
    ls ~/.aws/llm-export/credentials.json
 
@@ -65,9 +84,8 @@ and source it or open a new terminal.
    ls -d ~/.claude
 
 If :file:`~/.codex/auth.json` or the :file:`~/.aws/llm-export` files are
-missing, run :ref:`refresh` to create them. :file:`~/.claude.json` and
-:file:`~/.claude` are created by :ref:`launch` the first time you run
-:cmd:`launch.py claude`.
+missing, run :ref:`refresh` to create them. For :file:`~/.claude.json` and
+:file:`~/.claude`, see :ref:`ref-config-claude`.
 
 .. _ts-container-runtime:
 
@@ -77,24 +95,27 @@ Container runtime not found
 **Symptom:** ``missing command 'podman' in PATH`` or ``missing command
 'singularity' in PATH``.
 
-**Podman (Mac):**
+Podman (Mac)
+~~~~~~~~~~~~
 
 - Install `Podman Desktop <https://podman-desktop.io/>`__ and make sure it is
   running. The Podman CLI requires the Podman machine to be started.
 - Verify: :cmd:`podman --version`
 
-**Singularity (Linux / HPC):**
+Singularity (Linux / HPC)
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
-- Singularity is typically provided as a module on HPC systems. On
-  :nih:`NIH-specific` Biowulf:
+Singularity is typically provided as a module on HPC systems, and may not be
+available on login nodes. On :nih:`NIH-specific` Biowulf, get an interactive
+node first, then load the module:
 
-  .. code-block:: bash
+.. code-block:: bash
 
-     module load singularity
-     singularity --version
+   sinteractive
+   module load singularity
+   singularity --version
 
-- This must be done *after* getting an interactive node (e.g., :cmd:`sinteractive`).
-  Singularity may not be available on login nodes.
+On other hosts, see :ref:`run-on-remote-host`.
 
 .. _ts-image-not-found:
 
@@ -104,25 +125,18 @@ Container image not found
 **Symptom:** ``podman image '...' not found`` or ``singularity image '...'
 not found``.
 
-**Podman:**
+Podman
+~~~~~~
 
 The default image is pulled automatically on first use. If you specified
 a custom ``--image-name``, make sure you have either built it locally with
 :ref:`build` or that it is available on the registry.
 
-Podman pulls a changed image automatically (``podman run --pull=newer``). To
-force a pull, use ``launch.py --backend podman --pull codex``. Tags move over
-time; to pin one, see :ref:`choose-image-version` (background:
-:ref:`images-created`). To pull manually:
+For forcing a pull or choosing a different tag, see :ref:`choose-image-version`.
+If the pull itself fails, see *Image pull failures* in :ref:`ts-podman`.
 
-.. code-block:: bash
-
-   podman pull ghcr.io/nichd-bspc/llm:codex-latest
-
-Use ``claude-latest``, ``pi-latest``, ``omp-latest``, or ``latest`` (for
-``--tag latest`` and ``shell``) as appropriate.
-
-**Singularity:**
+Singularity
+~~~~~~~~~~~
 
 The default SIF is pulled automatically from GitHub Container Registry. If you
 specified a custom ``--sif-path``, make sure the file exists:
@@ -153,7 +167,7 @@ or ``The SSO session ... has expired``.
 
    .. code-block:: bash
 
-      refresh.py --remote biowulf.nih.gov
+      refresh.py --remote HOST
 
 3. You do **not** normally need to recreate the container. Updates are visible
    through the managed directory mount. SDKs may cache credentials until their
@@ -167,7 +181,8 @@ or ``The SSO session ... has expired``.
    and start the agent again; if the agent is the container's main process,
    exit and rerun :cmd:`launch.py`.
 
-**Check managed credential permissions without displaying secrets:**
+Check managed credential permissions without displaying secrets
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: bash
 
@@ -183,7 +198,16 @@ An existing user-managed :file:`~/.aws` directory keeps its existing mode.
 Never use :cmd:`cat` or verbose shell tracing to troubleshoot the credential
 JSON since this leaks the secrets.
 
-**Codex login failures:**
+"Managed AWS profile llm-export is invalid" or "AWS_PROFILE must be set"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:cmd:`launch.py` found a managed bundle it can't use (expired, wrong
+permissions, or edited), or found no AWS credentials at all. Run
+:cmd:`refresh.py` on the local machine (with ``--remote HOST`` if launching
+remotely). See :ref:`aws-auth-modes` for what it checks.
+
+Codex login failures
+~~~~~~~~~~~~~~~~~~~~
 
 :cmd:`refresh.py` calls :cmd:`codex login` under the hood. If this fails,
 verify that Codex is installed locally:
@@ -196,7 +220,8 @@ verify that Codex is installed locally:
 If Codex is not installed, follow the local install steps in
 :ref:`startcodex`.
 
-**AWS SSO login failures:**
+AWS SSO login failures
+~~~~~~~~~~~~~~~~~~~~~~
 
 :cmd:`refresh.py` calls :cmd:`aws sso login` under the hood. If this
 fails:
@@ -243,37 +268,36 @@ Remote system issues
 Credentials must be refreshed on the local machine and pushed to the remote;
 see :ref:`container-notes-login-model` for why this is necessary.
 
-**Credentials not arriving on remote:**
+Credentials not arriving on remote
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 :cmd:`refresh.py --remote HOST` uses :cmd:`rsync` over SSH. If credentials
 do not appear on the remote:
 
 - Verify you can SSH to the host without errors: :cmd:`ssh HOST hostname`
 - Check that :cmd:`rsync` is available locally: :cmd:`which rsync`
+- If the remote username differs from your local one, pass ``--user``.
 - Use ``--show-files`` to see what would be transferred:
 
   .. code-block:: bash
 
      refresh.py --show-files
 
-- Run with ``--full`` if you need to push entire config directories (not
-  just credentials):
+- ``push to HOST failed (rsync exit ...; not on VPN?)`` means the local
+  refresh succeeded but the host could not be reached. Connect (e.g. to VPN)
+  and rerun.
 
-  .. code-block:: bash
-
-     refresh.py --full --remote biowulf.nih.gov
-
-**Environment variables not set on remote:**
+Environment variables not set on remote
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Environment variables exported in your *local* :file:`~/.bashrc` are not
 available on the remote host. You must also add the relevant exports
 (``CLAUDE_CODE_USE_BEDROCK``, ``AWS_REGION``, model defaults, etc.) to the
 **remote** :file:`~/.bashrc`.
 
-When the managed bundle under :file:`~/.aws/llm-export` is valid on the remote,
-:file:`launch.py` will automatically use the ``llm-export`` AWS profile, so
-explicitly setting ``AWS_PROFILE`` on the remote is optional (see
-:ref:`env-aws-profile`).
+Leave ``AWS_PROFILE`` **unset** on the remote. When the managed bundle under
+:file:`~/.aws/llm-export` is valid there, :file:`launch.py` uses the
+``llm-export`` profile automatically (see :ref:`env-aws-profile`).
 
 If you use :cmd:`sinteractive` on Biowulf, note that the interactive node
 inherits the login node's environment, so exporting in :file:`~/.bashrc` on
@@ -284,14 +308,8 @@ Biowulf is sufficient.
 Singularity-specific issues
 ---------------------------
 
-**Home directory warnings:**
-
-Singularity normally auto-mounts your home directory. :cmd:`launch.py`
-disables this for isolation (see :ref:`container-notes-persistent-mounts`).
-If you see warnings about home directory handling, they can generally be
-ignored.
-
-**File permission errors:**
+File permission errors
+~~~~~~~~~~~~~~~~~~~~~~
 
 Singularity maps your host UID into the container. If files inside the
 container are owned by a different user, you may get permission errors. This
@@ -299,16 +317,13 @@ usually happens when using a custom SIF built with different user
 assumptions. The default image uses ``devuser`` (UID 1000), and
 :cmd:`launch.py` handles the mapping.
 
-**Module not loaded:**
+Module not loaded
+~~~~~~~~~~~~~~~~~
 
-On HPC systems, remember to load the Singularity module before running
-:cmd:`launch.py`:
+See :ref:`ts-container-runtime`.
 
-.. code-block:: bash
-
-   module load singularity
-
-**Host directories are missing inside the container:**
+Host directories are missing inside the container
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 If you see a warning like::
 
@@ -320,14 +335,17 @@ inside the container. Site modules sometimes set these variables. However
 admin-configured paths (``bind path`` in :file:`singularity.conf` or
 :file:`apptainer.conf`) remain enabled by default. Options:
 
-- Mount just the paths you need: ``launch.py --mount /data/project codex``, or
+- Mount just the paths you need: :cmd:`launch.py --mount /data/project codex`, or
   set them in ``LLM_DEVCONTAINER_MOUNTS``.
-- Keep your bind variables: ``launch.py --allow-host-binds codex``.
+- Keep your bind variables: :cmd:`launch.py --allow-host-binds codex`. If you
+  don't know what's in those bind variables, you may be exposing more than you
+  think.
 
 Use ``--dry-run`` to see exactly which variables are removed (shown as
-``env -u ...``) and the final ``--no-mount`` value.
+:cmd:`env -u ...`) and the final ``--no-mount`` value.
 
-**"mount point does not exist" for /etc/claude-code or /etc/codex:**
+"mount point does not exist" for :file:`/etc/claude-code` or :file:`/etc/codex`
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Site policy directories are mounted at the same path in the container (see
 :ref:`site-policy`). Singularity can only mount onto a directory that already
@@ -340,7 +358,8 @@ the mount, but then site policy isn't enforced inside the container.
 Podman-specific issues
 ----------------------
 
-**Podman machine not running:**
+Podman machine not running
+~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 If :cmd:`podman` commands fail with connection errors, make sure Podman
 Desktop is running and the Podman machine is started:
@@ -350,7 +369,8 @@ Desktop is running and the Podman machine is started:
    podman machine list
    podman machine start   # if not running, can also use GUI
 
-**Image pull failures:**
+Image pull failures
+~~~~~~~~~~~~~~~~~~~
 
 If pulling from GHCR fails, check network connectivity and authentication:
 
@@ -361,7 +381,8 @@ If pulling from GHCR fails, check network connectivity and authentication:
 The images are public, so no authentication should be needed. If on VPN,
 check for TLS interception issues (:ref:`ts-ssl-tls`).
 
-**Architecture mismatch:**
+Architecture mismatch
+~~~~~~~~~~~~~~~~~~~~~
 
 The published images are multi-arch (``linux/amd64`` and ``linux/arm64``), and
 :cmd:`launch.py` requests the host's architecture by default, so Apple Silicon
@@ -429,31 +450,17 @@ Claude Code-specific issues
     ``Update available! Run: your package manager update command``
 
   This is usually a false positive. The container uses the *stable* version of
-  Claude Code as published to the Debian repository. To double-check you can
-  run the :cmd:`/doctor` command from within Claude Code. For example, at the
-  time of writing these docs, that update message was being shown but
-  :cmd:`/doctor` showed the following, indicating that the current version is
-  in fact the stable version:
+  Claude Code as published to the Debian repository. To double-check, run
+  :cmd:`/doctor` within Claude Code and compare these two lines:
 
   .. code-block:: text
 
-     Diagnostics
-     Currently running: package-manager (2.1.116)
-     Commit: 9e176d077241
-     Platform: linux-x64
-     Package manager: deb
-     Path: /usr/bin/claude
-     Config install method: not set
-     Search: OK (bundled)
+     Currently running: package-manager (X.Y.Z)
+     Stable version: X.Y.Z
 
-     Updates
-     Auto-updates: Managed by package manager
-     Auto-update channel: latest
-     Stable version: 2.1.116
-     Latest version: 2.1.123
-
-  In this case, the update is a false positive and can be ignored. Hopefully this
-  will be fixed in future stable versions.
+  If the versions match, you are on the stable release and can ignore the
+  notice. To get a newer version, use a newer image; see
+  :ref:`choose-image-version`.
 
 - **Copying text:** In recent versions, by default Claude Code will
   *automatically copy* text that you select. If you are used to other text
@@ -469,9 +476,10 @@ Codex-specific issues
 
   The host's :file:`~/.codex/config.toml` is shared with the container. It may
   configure ``node_repl`` using the macOS ChatGPT app's executable under
-  :file:`/Applications/ChatGPT.app`, which is unavailable inside Linux.
-  This warning concerns the desktop browser/computer-use integration and does
-  not by itself indicate a daemon or model connection failure. Inspect the
+  :file:`/Applications/ChatGPT.app`, which is not mounted into the container
+  (and probably wouldn't be useable by the Linux container anyway). This
+  warning concerns the desktop browser/computer-use integration and does not by
+  itself indicate a daemon or model connection failure. Inspect the
   ``[mcp_servers.node_repl]`` entry and run :cmd:`codex doctor` for details.
   Editing this shared config also affects Codex on the host.
 
@@ -507,3 +515,9 @@ Pi- and OMP-specific issues
 - **ChatGPT Enterprise models missing or expired in Pi:** see
   :ref:`pi-auth-reload`. In OMP, run :ref:`refresh` and restart
   :cmd:`launch.py omp`; see :ref:`config-omp`.
+
+macOS Shortcut issues
+---------------------
+
+* **Running the shortcut does not display the macOS notifications:** check to
+  see if you have Do Not Disturb mode on, which suppresses notifications.

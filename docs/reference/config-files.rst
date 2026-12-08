@@ -13,7 +13,7 @@ how-to guidance, see :ref:`config-codex`, :ref:`config-claude`,
 Codex
 -----
 
-- :file:`~/.codex`: Config, skills, persistent state directory. **Mounted into containers running Codex.**
+- :file:`~/.codex`: Config, skills, persistent state directory. **Mounted read-write into containers running Codex.**
 - :file:`~/.codex/config.toml`: Config file
 - :file:`~/.codex/auth.json`: Credentials
 
@@ -22,7 +22,7 @@ Codex
 Claude Code
 -----------
 
-Both of these paths are **mounted into containers running Claude.**
+Both of these paths are **mounted read-write into containers running Claude.**
 
 - :file:`~/.claude/`: Config, skills, persistent state directory.
 - :file:`~/.claude.json` – UI settings, metrics, and approved directories
@@ -37,7 +37,8 @@ AWS
 ---
 
 - :file:`~/.aws`: User-managed AWS config directory. It is mounted read-only
-  only when an explicit, non-managed AWS profile is selected.
+  only when a non-managed profile is selected (explicitly or as a fallback);
+  see :ref:`aws-auth-modes`.
 - :file:`~/.aws/config`: contains user-managed profile information such as SSO
   sessions and account IDs.
 - :file:`~/.aws/sso`: SSO token cache, written by :cmd:`aws sso login`. It is
@@ -57,7 +58,7 @@ Pi
 --
 
 - :file:`~/.pi`: Config, skills, extensions, persistent state directory.
-  **Mounted into containers running Pi.**
+  **Mounted read-write into containers running Pi.**
 - :file:`~/.pi/agent/auth.json`: ChatGPT Enterprise credentials in Pi's
   format. :ref:`refresh` converts it from :file:`~/.codex/auth.json`. Pi reads
   it only at startup, unless you install the

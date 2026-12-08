@@ -1,7 +1,7 @@
 .. _build:
 
-``build.py``
-============
+:cmd:`build.py`
+===============
 
 Builds a local Podman image from this repo's :file:`Dockerfile`.
 
@@ -33,7 +33,7 @@ Notes
 - Certificates are used only if passed with ``--certs``. :cmd:`build.py` does
   not read ``LLM_DEVCONTAINER_CERTS``.
 - Each tool is installed by its own script in :file:`docker/`, one layer per
-  tool, run with ``bash -x``.
+  tool, run with :cmd:`bash -x`.
 - Run it from a full checkout, at the repo root.
 
 .. seealso::

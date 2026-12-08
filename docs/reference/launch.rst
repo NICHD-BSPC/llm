@@ -1,7 +1,7 @@
 .. _launch:
 
-``launch.py``
-=============
+:cmd:`launch.py`
+================
 
 Runs the agent inside a container, assuming credentials are already available,
 e.g., by running :ref:`refresh`.
@@ -20,7 +20,7 @@ Synopsis
 
 .. note::
 
-   Any arguments that come **before** the tool (codex/claude/pi/omp) are interpreted as arguments for ``launch.py``.
+   Any arguments that come **before** the tool (codex/claude/pi/omp) are interpreted as arguments for :cmd:`launch.py`.
 
    Any arguments that come **after** the tool are interpreted as arguments for the tool.
 
@@ -75,7 +75,7 @@ One-shot prompt with an attached image and then exit:
 Options
 -------
 
-Options by topic:
+Options by topic (the generated list below is the complete one):
 
 Mounts
    ``--mount``, ``--ro``, ``--mask``, ``--global-read-only``, ``--conda-env``,
@@ -93,9 +93,26 @@ Certificates
 Environment
    ``--env NAME=VALUE`` (repeatable); see :ref:`launch-sensitive-values`.
 
-Backend and debugging
-   ``--backend``, ``--dry-run``, ``--verbose``, ``--allow-host-binds``,
-   ``--no-site-binds``.
+Backend
+   ``--backend podman|singularity`` (default: Podman on macOS, Singularity
+   otherwise). Docker is not supported; see :ref:`container-runtimes`.
+   Singularity-only: ``--allow-host-binds``, ``--no-site-binds``; see
+   :ref:`launch-singularity-flags`.
+
+Debugging
+   ``--dry-run`` prints the composed container command and exits without
+   running it (see :ref:`ts-dry-run`). With Singularity, if any host bind
+   variables would be removed, the printed command starts with :cmd:`env -u VAR`
+   for each, so it can be copied and run exactly as :file:`launch.py` would
+   run it:
+
+   .. code-block:: console
+
+      $ SINGULARITY_BINDPATH=/data launch.py --dry-run codex
+      WARNING: Ignoring host bind variables SINGULARITY_BINDPATH; ...
+      env -u SINGULARITY_BINDPATH singularity exec ... --no-mount hostfs,cwd ...
+
+   ``--verbose`` also reports which credential paths were found and mounted.
 
 .. sphinx_argparse_cli::
    :module: launch
@@ -116,8 +133,11 @@ in the environment:
 
    launch.py \
      --env OMP_NUM_THREADS=1 \
-     --env HOME=/tmp \
+     --env TZ=UTC \
      codex
+
+Values given with ``--env`` override both the launcher's defaults (see
+:ref:`launchenv`) and variables inherited from the host.
 
 .. _launch-sensitive-values:
 
@@ -136,36 +156,6 @@ values are not shown by ``--dry-run``; only the temporary file path appears.
 Newlines, NUL bytes, and quote characters are rejected in these values because
 they cannot be represented consistently in both runtimes' environment-file
 formats.
-
-Backend and debugging
----------------------
-
-Force podman instead of Singularity:
-
-.. code-block:: bash
-
-   launch.py --backend podman codex
-
-Print out the command to be run as composed by :file:`launch.py` and then exit
-without running. Useful for debugging (see also :ref:`ts-dry-run`):
-
-.. code-block:: bash
-
-   launch.py --dry-run codex
-
-With Singularity, if any host bind variables would be removed (see
-:ref:`singularity-isolation`), the printed command starts with ``env -u VAR``
-for each of them. That way the printed command can be copied and run exactly as
-:file:`launch.py` would run it:
-
-.. code-block:: console
-
-   $ SINGULARITY_BINDPATH=/data launch.py --dry-run codex
-   WARNING: Ignoring host bind variables SINGULARITY_BINDPATH; ...
-   env -u SINGULARITY_BINDPATH singularity exec ... --no-mount hostfs,cwd ...
-
-For the Singularity-only bind options ``--allow-host-binds`` and
-``--no-site-binds``, see :ref:`launch-singularity-flags`.
 
 .. _launch-singularity-flags:
 
@@ -193,7 +183,7 @@ are restricted. Specifically:
   container.
 
 - ``--pid`` and ``--ipc`` give the container its own process and IPC
-  namespaces.
+  namespaces, if these are configured on the system.
 
 - ``SINGULARITY_BIND``, ``SINGULARITY_BINDPATH``, ``SINGULARITY_MOUNT`` and
   their ``APPTAINER_`` equivalents are removed from the environment that

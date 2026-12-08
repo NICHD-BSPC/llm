@@ -88,4 +88,9 @@ On that machine, convert it to SIF:
 
    singularity build llm.sif docker-archive:/path/on/remote/llm-image.tar
 
-Then run it with :cmd:`launch.py --sif-path llm.sif codex`.
+Then run it with an absolute path (relative ``--sif-path`` values resolve
+against :file:`launch.py`'s directory, not the current directory):
+
+.. code-block:: bash
+
+   launch.py --sif-path $PWD/llm.sif codex

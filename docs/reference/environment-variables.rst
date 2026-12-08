@@ -1,7 +1,7 @@
 .. _environment-variables:
 
-Environment variables
-=====================
+Host environment variables
+==========================
 
 Environment variables that you set **on the host**. For variables that
 :cmd:`launch.py` sets *inside* the container, see :ref:`launchenv`.
@@ -30,7 +30,9 @@ Agent switches
    * - ``CLAUDE_CODE_NO_FLICKER``
      - local, remote
      - Claude Code
-     - Set to ``1`` to improve the interface. Passed through because it starts
+     - Set to ``1`` to use Claude Code's `fullscreen rendering
+       <https://code.claude.com/docs/en/fullscreen>`__, which redraws in an
+       alternate screen without flicker. Passed through because it starts
        with ``CLAUDE_CODE``; see :ref:`launchenv`.
    * - ``PI_USE_BEDROCK``
      - local, remote
@@ -134,8 +136,7 @@ agentsview
 ``AWS_PROFILE``
 ---------------
 
-Which profile to use depends on where you are. This is the canonical
-description; other pages link here.
+Which profile to use depends on where you are.
 
 .. list-table:: Where should ``AWS_PROFILE`` be set?
    :header-rows: 1
@@ -146,9 +147,10 @@ description; other pages link here.
      - What to do
    * - Local machine (where you log in through a browser)
      - Your SSO source profile, for example
-       ``AWSPowerUserAccess-00001``
+       ``AWSPowerUserAccess-00001`` (an example name; yours depends on your
+       role and account number)
      - Set it in your shell, **or** leave it unset and pass
-       ``refresh.py --aws-profile PROFILE``. Never use ``llm-export`` as the
+       :cmd:`refresh.py --aws-profile PROFILE`. Never use ``llm-export`` as the
        source.
    * - Remote host
      - Leave unset
@@ -156,7 +158,7 @@ description; other pages link here.
        managed ``llm-export`` destination bundle to the remote host.
    * - Container (local or remote)
      - ``llm-export``, selected automatically by :cmd:`launch.py`
-     - Do not set it yourself. Only use ``launch.py --env AWS_PROFILE=...``
+     - Do not set it yourself. Only use :cmd:`launch.py --env AWS_PROFILE=...`
        when intentionally overriding the managed profile.
 
 Thus, a typical setup has ``AWS_PROFILE=AWSPowerUserAccess-00001`` on your
@@ -186,7 +188,7 @@ the profile has no region.
 ----------------------------
 
 A fixed Bedrock bearer token, for clients that do not use the AWS SDK. Produce
-one with ``eval "$(refresh.py --bedrock-export)"``; see :ref:`bedrock-keys`.
+one with :cmd:`eval "$(refresh.py --bedrock-export)"`; see :ref:`bedrock-keys`.
 When passed to the container it goes through the private environment file; see
 :ref:`launch-sensitive-values`.
 

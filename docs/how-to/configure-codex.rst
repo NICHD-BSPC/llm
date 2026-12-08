@@ -8,8 +8,11 @@ files involved.
 
 :ref:`launch` automatically adds ``--sandbox danger-full-access`` when it runs
 Codex in a container, because the container replaces Codex's own sandbox (see
-:ref:`why-containers`). Don't add that to your config file, in case you also run
-Codex natively.
+:ref:`why-containers`, and the `Codex docs on dev containers
+<https://learn.chatgpt.com/docs/agent-approvals-security?surface=cli#run-codex-in-dev-containers>`__).
+
+Don't add ``--sandbox danger-full-access`` to your config file, in case you
+also run Codex natively.
 
 Here is an example :file:`~/.codex/config.toml` to use.
 
@@ -20,16 +23,9 @@ Here is an example :file:`~/.codex/config.toml` to use.
    model_reasoning_effort = "medium"
    analytics.enabled = false
 
-   # Ask for approval on each command.
-   # You can override on the command line with --ask-for-approval on-request
-   approval_policy = "untrusted"
-
    # Shows detailed model reasoning.
    # Change to "concise" if this is too much.
    model_reasoning_summary = "detailed"
-
-   # Less sycophantic.
-   personality = "pragmatic"
 
    # Updates are managed through the container
    check_for_update_on_startup = false

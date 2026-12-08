@@ -16,8 +16,8 @@ Image and CI
   ``publish_harness_tags`` call so ``<tool>-latest`` and ``<tool>-<version>``
   tags are published.
 
-``launch.py``
--------------
+:file:`launch.py`
+-----------------
 
 - Add credential paths to ``CREDENTIAL_PATHS``.
 - Add the command and credentials reference to ``SUBCOMMAND_CONFIG``, and
@@ -29,8 +29,8 @@ Image and CI
   Make up a new env var if needed.
 - Pass variables through ``Launcher._host_env_with_prefixes()`` if relevant.
 
-``refresh.py``
---------------
+:file:`refresh.py`
+------------------
 
 If :ref:`refresh` should manage its credentials, add them to
 ``CREDENTIAL_PATHS`` in :file:`refresh.py` and to the ``--kind`` choices.

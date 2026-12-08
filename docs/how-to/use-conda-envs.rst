@@ -7,33 +7,28 @@ On Linux
 --------
 
 The container is a Linux container. If the host is also Linux with a matching
-architecture (like NIH's Biowulf) you can mount directories into the container
-using ``--path-prepend`` or ``--conda-env``. This is a convenient way to
-provide development tools, like everything inside a conda environment, inside
-the container without needing to change the image.
-
-.. code-block:: bash
-
-   launch.py \
-     --conda-env ~/miniconda3/envs/env-to-use \
-     --mount ~/data/examples \
-     codex
-
-Mount a conda env into the container and prepend it to the path so the agent
-can use it (Linux hosts only; see macOS below):
+architecture (like NIH's Biowulf) you can mount conda environments into the
+container using ``--path-prepend`` or ``--conda-env``. This is a convenient way
+to provide development tools, like everything inside a conda environment,
+inside the container without needing to change the image or install anything.
 
 .. code-block:: bash
 
    launch.py --conda-env my-env codex
 
-``--conda-env`` accepts either a path to an environment (anything containing
-a ``/``) or the name of an environment listed by :cmd:`conda env list`. The
-environment is mounted into the container at the same path as on the host
-(unless it is already inside the working directory), and its :file:`bin`
-directory is prepended to ``PATH`` inside the container.
+Like normal :cmd:`conda activate`, ``--conda-env`` accepts either a path to an
+environment (anything containing a ``/``) or the name of an environment listed
+by :cmd:`conda env list`. The environment is mounted into the container at the
+same path as on the host (unless it is already inside the working directory),
+and its :file:`bin` directory is prepended to ``PATH`` inside the container.
 
 (``--path-prepend`` is different: it takes a path *relative to the working
 directory* and does not add a mount.)
+
+Add the environment to :file:`.gitignore` if it is inside the working
+directory. Agents search with :cmd:`rg`, which respects :file:`.gitignore`, so
+this stops them from wading through the hundreds of thousands of files in
+a typical env.
 
 On macOS
 --------
@@ -51,8 +46,6 @@ On a macOS host, there are two problems:
    filesystem, so a container running on a macOS host is still affected by it.
    Many tools depend on ``ncurses``.
 
-There is a workaround, but it's not straightforward...
-
 Workaround for using conda on macOS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -69,7 +62,8 @@ into the running container.
    This workaround is not straightforward, but it's mostly a one-time setup and
    it does work.
 
-**1. Make a case-sensitive volume (one-time setup).**
+Step 1. Make a case-sensitive volume (one-time setup)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 First, create a new volume on macOS that *is* case sensitive:
 
@@ -80,7 +74,8 @@ First, create a new volume on macOS that *is* case sensitive:
 - Name it (e.g., ``devel``) and click Add
 - The new volume mounts at :file:`/Volumes/devel`
 
-**2. Re-initialize podman (every restart of Podman).**
+Step 2. Re-initialize Podman (every restart of Podman)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Next, we need to tell Podman about that new volume, and get it mounted in the
 podman machine. The podman machine is the VM used by Podman to emulate Linux --
@@ -90,7 +85,7 @@ one (you'll need to change your volume name to the one you created above):
 
 .. warning::
 
-   ``podman machine rm --force`` deletes the Podman VM **including all pulled
+   :cmd:`podman machine rm --force` deletes the Podman VM **including all pulled
    images, containers, and volumes** (e.g. the agentsview data volume). Images
    will be re-downloaded on next launch.
 
@@ -112,7 +107,8 @@ custom one. There does not appear to be a config file we can change to make
 this more permanent. Check with :cmd:`podman machine inspect` whether
 :file:`/Volumes/devel` is still listed before re-running.
 
-**3. Install conda on the case-sensitive volume (one-time setup).**
+Step 3. Install conda on the case-sensitive volume (one-time setup)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Here is how to create and mount the right directories to be able to install
 a version of conda to that case-sensitive directory, using the Linux container.
@@ -126,7 +122,7 @@ This command:
 - creates directories to be used by conda and mounts them
 - mounts the case-sensitive volume
 - runs the container using :cmd:`shell`, and effectively sending an in-line
-  bash script with ``bash -c ...`` that performs the Miniforge installation
+  bash script with :cmd:`bash -c ...` that performs the Miniforge installation
   from the `Miniforge docs <https://github.com/conda-forge/miniforge>`__.
 - exits the container when done
 
@@ -144,12 +140,13 @@ This command:
      > /Volumes/devel/miniforge.sh && \
      bash /Volumes/devel/miniforge.sh -p /Volumes/devel/miniforge -u -b -s '
 
-**4. Create environments (as needed).**
+Step 4. Create environments (as needed)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Now that conda is installed, for conda env creation and maintenance you can use
 the following:
 
-.. code-block::
+.. code-block:: bash
 
    # launch a shell for conda maintenance
    launch.py \
@@ -162,7 +159,7 @@ the following:
 If you're working in a project directory on the regular macOS filesystem and
 want a case-sensitive env you can let an agent use:
 
-.. code-block::
+.. code-block:: bash
 
    # single command for creating an env
    launch.py \
@@ -173,14 +170,15 @@ want a case-sensitive env you can let an agent use:
      shell conda create -p /Volumes/devel/proj-env --file requirements.txt
 
 
-**5. Using environments (routine usage).**
+Step 5. Use environments (routine usage)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Now whenever you run an agent, provide that path to ``--conda-env``. In this
 example for testing, we're running :cmd:`codex exec` to just run that prompt
 and then exit, but running the agent as normal will allow it to use that conda
 env.
 
-.. code-block::
+.. code-block:: bash
 
    # routine usage
    launch.py \

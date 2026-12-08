@@ -10,10 +10,9 @@ images are rebuilt regularly even when the code hasn't changed. This picks up
 new releases of Codex, Claude Code, Pi, and OMP, as well as upstream package and
 base-image updates.
 
-.. note::
-
-   You should NOT update the harnesses yourself, since as soon as you exit the
-   container you'll lose those changes. See :ref:`choose-image-version`.
+Because of this, updating a harness means using a newer image rather than
+updating it inside a container (where the change is lost on exit); see
+:ref:`choose-image-version`.
 
 The `main workflow
 <https://github.com/NICHD-BSPC/llm/tree/main/.github/workflows/main.yml>`__
@@ -47,10 +46,8 @@ urgent fix immediately, a maintainer can select ``refresh_aliases`` on a manual
 workflow run.
 
 :ref:`launch` uses the per-harness alias by default (for example,
-``codex-latest``). Therefore, you must pull a new image when the staleness
-threshold is reached or a harness releases a new version. With Podman, the
-launcher does this for you; see :ref:`choose-image-version` for pinning and
-forcing a pull.
+``codex-latest``), so an alias move only reaches you when a new image is
+pulled. How and when that happens is in :ref:`choose-image-version`.
 
 .. _ci-version-pinning:
 
@@ -64,17 +61,6 @@ architectures then install those exact versions and assert the installed
 versions before publishing, so the two architectures can't drift apart. The
 resolved versions are kept in the ``tool-versions`` workflow artifact
 (:file:`tool-versions.json`) and recorded in image labels; see
-:ref:`image-tags`.
-
-Multi-arch builds, versions and labels
---------------------------------------
-
-The GitHub Actions workflow first builds and tests the Podman image, then
-derives the version tags by running the built container and reading ``claude
---version``, ``codex --version``, ``pi --version``, and ``omp --version``. The
-Singularity phase then converts that same tested Podman image into a SIF
-artifact.
-
-The workflow also sets ``org.opencontainers.image.source`` to the GitHub
-repository URL so the GHCR package stays linked to the repository and inherits
-its permissions and visibility.
+:ref:`image-tags`. The workflow also sets ``org.opencontainers.image.source``
+to the GitHub repository URL so the GHCR package stays linked to the repository
+and inherits its permissions and visibility.

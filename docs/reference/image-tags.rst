@@ -16,6 +16,9 @@ GitHub Actions publishes the Podman image to GHCR with these tags:
 The Singularity (SIF) image is published to the ``-sif`` GHCR package with the
 same set of tags.
 
+To see which tags and versions currently exist, browse the GHCR `package
+versions page <https://github.com/NICHD-BSPC/llm/pkgs/container/llm/versions>`__.
+
 Architectures
 -------------
 

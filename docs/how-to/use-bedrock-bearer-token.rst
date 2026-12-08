@@ -12,9 +12,9 @@ Prerequisites
 
 - AWS SSO is set up; see :ref:`set-up-aws-sso`.
 - You have successfully authenticated with :cmd:`aws sso login`.
-- The ``aws-bedrock-token-generator`` Python package is installed. If you use the
-  conda environment from :file:`env.yml` in the repository root, it is
-  already included there.
+- The ``aws-bedrock-token-generator`` Python package is available in the same
+  Python environment from which you are calling :cmd:`refresh.py` (e.g., with
+  :cmd:`pip install aws-bedrock-token-generator`).
 
 Get a token
 -----------

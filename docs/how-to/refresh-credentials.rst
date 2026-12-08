@@ -3,75 +3,81 @@
 Refresh credentials
 ===================
 
-Run :ref:`refresh` on your local machine whenever credentials expire. Codex
-credentials in :file:`~/.codex/auth.json` and Bedrock role credentials both
-expire periodically.
+Run :ref:`refresh` on your local machine whenever credentials expire.
 
-Common invocations
-------------------
+Codex credentials in :file:`~/.codex/auth.json` and Bedrock role credentials
+both expire periodically. In the examples, ``HOST`` is your remote host (for
+example :nih:`NIH-specific` ``biowulf.nih.gov``).
 
-Refresh codex & aws locally:
+Refresh locally
+---------------
 
 .. code-block:: bash
 
    refresh.py
 
-Refresh all and push credentials to a remote system. This exports the managed
-AWS session credential bundle to :file:`~/.aws/llm-export` on the remote. The
-local SSO cache is not transferred:
+This logs in to Codex and AWS SSO if needed (opening a browser), and writes the
+managed AWS bundle to :file:`~/.aws/llm-export`. If you only use one kind of
+agent, limit it with ``--kind``; see :ref:`refresh-kind`:
 
 .. code-block:: bash
 
-   refresh.py --remote biowulf.nih.gov
+   refresh.py --kind codex    # Codex only, no AWS login
 
-Only refresh codex, and push to remote system:
-
-.. code-block:: bash
-
-   refresh.py --kind codex --remote biowulf.nih.gov
-
-Skip creating and transferring the managed AWS export for this invocation:
+Push to a remote host
+---------------------
 
 .. code-block:: bash
 
-   refresh.py --no-export-creds --remote biowulf.nih.gov
+   refresh.py --remote HOST
 
+This refreshes locally, then copies the credential files (including the
+managed AWS bundle) to the same paths on the remote. The local SSO cache is
+not transferred.
 
-Refresh all, push credentials **as well as entire agent config dirs** to remote system:
+- **Different username on the remote:** add ``--user USERNAME``.
+- **Only some agents:** add ``--kind codex`` (or ``claude``, ``pi``); see
+  :ref:`refresh-kind` for what each covers.
+- **Also copy your agent config** (settings, skills, extensions), for example
+  the first time you use a new remote: add ``--full``. Check what that will
+  copy first:
 
-.. code-block:: bash
+  .. code-block:: bash
 
-   refresh.py --full --remote biowulf.nih.gov
+     refresh.py --show-files
+     refresh.py --full --remote HOST
 
-See what files will be pushed with ``--full``:
+- **Push Codex credentials but leave the remote's AWS bundle alone**, for
+  example when the remote has its own AWS setup: add ``--no-export-creds``.
 
-.. code-block:: bash
+Streamline hourly remote refreshes
+----------------------------------
 
-   refresh.py --show-files
+The exported AWS credentials expire about every hour and cannot be refreshed
+on the remote (see :ref:`aws-credential-flow`), so when you work remotely,
+push again about once an hour. To make that quick:
 
-Export a temporary Bedrock token, which can be used for other tools that don't
-support AWS SSO:
+1. Set up an SSH key for the remote host, and run the SSH agent with that key
+   loaded, so :cmd:`rsync` doesn't prompt.
+2. Create an alias in your local shell config:
 
-.. code-block:: bash
+   .. code-block:: bash
 
-   eval "$(refresh.py --bedrock-export)"
+      alias r='refresh.py --remote HOST'
 
+Then it is a matter of running ``r`` on the local machine once an hour.
 
-Use a specific AWS source profile for this run, rather than whatever
-``AWS_PROFILE`` says:
+To run it from a keyboard shortcut instead, see :ref:`refresh-macos-shortcut`.
 
-.. code-block:: bash
+Refreshing mid-session
+----------------------
 
-   refresh.py --aws-profile AWSPowerUserAccess-00001
-
-While a container is running
-----------------------------
-
-Run :cmd:`refresh.py` on the host (with ``--remote HOST`` if the container runs
-remotely) and retry the prompt. You don't need to recreate the container. If the
-agent still uses expired credentials, follow :ref:`ts-credentials-expired`. For
-why the refresh must happen outside the container, see
-:ref:`container-notes-login-model`.
+If you get a message mid-session about expired credentials, run
+:cmd:`refresh.py` on the host (with ``--remote HOST`` if the container runs
+remotely) and retry the prompt (often just the message, "continue" is
+sufficient). If the agent still uses expired credentials, follow
+:ref:`ts-credentials-expired`. For why the refresh must happen outside the
+container, see :ref:`container-notes-login-model`.
 
 Use a specific AWS profile
 --------------------------
@@ -87,27 +93,10 @@ or you don't want to rely on ``AWS_PROFILE`` being exported, say which to use:
 How the source profile is chosen is described in :ref:`refresh-aws-profile`;
 where ``AWS_PROFILE`` should be set is in :ref:`env-aws-profile`. A valid
 managed bundle takes priority over an inherited host ``AWS_PROFILE`` inside the
-container; use ``launch.py --env AWS_PROFILE=...`` to request a different one.
+container; use :cmd:`launch.py --env AWS_PROFILE=...` to request a different one.
 
 .. _refresh-remote-sessions:
 
-Remote sessions
----------------
-
-The short-lived credentials expire about every hour and cannot be refreshed on
-the remote (see :ref:`aws-credential-flow`). If you work on a remote machine,
-run :ref:`refresh` with ``--remote HOST`` about once an hour. Only the managed
-export bundle is copied; the local :file:`~/.aws/sso` cache is never
-transferred.
-
-To streamline this:
-
-- set up an SSH key on the remote host
-- run the ssh agent with that key loaded
-- create an alias like ``alias r='refresh.py --remote biowulf.nih.gov'`` (or
-  whatever host you are working on)
-
-Then it is a matter of running ``r`` on the local machine once an hour.
 
 Re-authenticate manually
 ------------------------
@@ -118,3 +107,6 @@ reauthentication:
 .. code-block:: bash
 
    aws sso login
+
+For a Bedrock bearer token instead of the managed profile, see
+:ref:`bedrock-keys`.

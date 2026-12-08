@@ -3,33 +3,41 @@
 Install the scripts
 ===================
 
-You will need :file:`refresh.py` and :file:`agentsview.py` on the local
-machine, and :file:`launch.py` on whatever machine (local and/or remote) you
-want to run an agent container on.
+You will need:
 
-Two main ways of getting them.
+- :file:`launch.py` and :file:`refresh.py` on the local machine.
+- :file:`launch.py` on the remote machine.
+- Optionally, :file:`agentsview.py` on the local machine if you want to use :ref:`agentsview`.
 
-1. Clone the repo, say to your home directory. **This is the recommended
-   method,** because you can always run :cmd:`git pull origin main` to update
-   the scripts.
+Step 1. Download the scripts
+----------------------------
 
-   .. code-block:: bash
+There are two main ways of getting them:
 
-      git clone https://github.com/nichd-bspc/llm ~/llm
+- **Recommended method:** Clone the repo, say to your home directory. This is
+  recommended because you can always run :cmd:`git pull origin main` to update
+  the scripts.
 
-2. Or manually download them, say to a :file:`~/bin` directory:
+  .. code-block:: bash
 
-   .. code-block:: bash
+     git clone https://github.com/nichd-bspc/llm ~/llm
 
-      # on local machine
-      curl -fSsL -o ~/bin/launch.py https://raw.githubusercontent.com/nichd-bspc/llm/main/launch.py
-      curl -fSsL -o ~/bin/refresh.py https://raw.githubusercontent.com/nichd-bspc/llm/main/refresh.py
-      curl -fSsL -o ~/bin/agentsview.py https://raw.githubusercontent.com/nichd-bspc/llm/main/agentsview.py
-      chmod +x ~/bin/launch.py ~/bin/refresh.py ~/bin/agentsview.py
+- **Alternate method:** You can manually download them, say to a :file:`~/bin` directory.
 
-      # on remote we only need launch.py
-      curl -fSsL -o ~/bin/launch.py https://raw.githubusercontent.com/nichd-bspc/llm/main/launch.py
-      chmod +x ~/bin/launch.py
+  .. code-block:: bash
+
+     # on local machine
+     curl -fSsL -o ~/bin/launch.py https://raw.githubusercontent.com/nichd-bspc/llm/main/launch.py
+     curl -fSsL -o ~/bin/refresh.py https://raw.githubusercontent.com/nichd-bspc/llm/main/refresh.py
+     curl -fSsL -o ~/bin/agentsview.py https://raw.githubusercontent.com/nichd-bspc/llm/main/agentsview.py
+     chmod +x ~/bin/launch.py ~/bin/refresh.py ~/bin/agentsview.py
+
+     # on remote we only need launch.py
+     curl -fSsL -o ~/bin/launch.py https://raw.githubusercontent.com/nichd-bspc/llm/main/launch.py
+     chmod +x ~/bin/launch.py
+
+Step 2. Add to PATH
+-------------------
 
 Then either call them directly with the full path name, or add them to your
 ``PATH``. For example, if you cloned the repo to your home directory, you would
