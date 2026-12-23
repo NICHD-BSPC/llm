@@ -25,6 +25,9 @@ Claude Code
 Both of these paths are **mounted read-write into containers running Claude.**
 
 - :file:`~/.claude/`: Config, skills, persistent state directory.
+  On Linux, including in the containers, this is also where the Claude account
+  login is stored (:file:`~/.claude/.credentials.json`). On macOS the login is
+  in the Keychain instead; see :ref:`claude-login`.
 - :file:`~/.claude.json` – UI settings, metrics, and approved directories
 
 :file:`~/.claude.json` needs to at least exist and contain an empty JSON

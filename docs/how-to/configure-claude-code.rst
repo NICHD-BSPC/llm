@@ -8,6 +8,49 @@ was set up in :ref:`tutorial-bedrock-agent`, and the :ref:`AWS SSO setup
 <set-up-aws-sso>`. See :ref:`ref-config-claude` for the files involved. You do
 not need ``awsAuthRefresh`` in your config; see :ref:`aws-credential-flow`.
 
+.. _claude-login:
+
+Log in without Bedrock
+----------------------
+
+This section is for using Claude Code with a Claude account rather than AWS
+Bedrock.
+
+On macOS, Claude Code stores its login in the macOS Keychain, which a Linux
+container cannot read. So even if :cmd:`claude` is logged in on your Mac, it
+will be logged out in the container. There are two ways to log in:
+
+**Log in once inside the container.** Run :cmd:`launch.py claude`, then type
+:cmd:`/login`. Open the URL in a browser on your Mac, and paste the code back
+into the container if asked. The login is saved to
+:file:`~/.claude/.credentials.json`. Since :file:`~/.claude` is mounted from the
+host, later containers use it too.
+
+.. warning::
+
+   :file:`~/.claude/.credentials.json` is a plaintext file on the host. Keep it
+   private, and don't commit or share it.
+
+**Use a long-lived token.** This needs a Claude subscription. On the Mac, run
+:cmd:`claude setup-token`, then set the token it prints before launching:
+
+.. code-block:: bash
+
+   export CLAUDE_CODE_OAUTH_TOKEN=<token>
+   launch.py claude
+
+:cmd:`launch.py` passes this variable to the container through a private file,
+so it is not visible in the container command.
+
+.. note::
+
+   :cmd:`launch.py` also passes ``ANTHROPIC_API_KEY`` to the container if it is
+   set, and Claude Code may use it instead of your login. To launch without it:
+
+   .. code-block:: bash
+
+      env -u ANTHROPIC_API_KEY launch.py claude
+
 Persist the model choice
 ------------------------
 

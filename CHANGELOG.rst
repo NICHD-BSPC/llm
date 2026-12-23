@@ -10,6 +10,9 @@ Changelog
   isolation and prevents mounted files from being owned by the container user.
   See :ref:`ts-podman-rootful` for how to switch to rootless mode, and
   :ref:`isolation-podman-rootless` for the security reasons.
+- Docs on how to log in to Claude Code in a container without Bedrock and some
+  troubleshooting. See :ref:`claude-login`.
+
 2026-12-07
 ----------
 

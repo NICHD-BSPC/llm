@@ -57,6 +57,11 @@ Note that this mechanism of copying credentials to other systems is also one of
 the approaches suggested in the `Codex auth documentation
 <https://developers.openai.com/codex/auth#fallback-authenticate-locally-and-copy-your-auth-cache>`_.
 
+Logging in to Claude Code with a Claude account, rather than Bedrock, is an
+exception. It lets you paste a code from the browser instead of relying on the
+redirect, so you can log in from inside the container. :ref:`refresh` does not
+handle this login; see :ref:`claude-login`.
+
 To refresh while a container is running, see :ref:`refresh-credentials`.
 
 .. _login-codex-auth-json:

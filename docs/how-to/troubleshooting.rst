@@ -417,6 +417,7 @@ On Linux, run :cmd:`launch.py` as your regular user rather than with
 After switching, :cmd:`ls -ld ~/.claude` in :cmd:`launch.py shell` should show
 the owner as ``devuser`` or ``ubuntu`` (both are UID 1000). The group may be
 ``nogroup``, which is expected.
+
 Image pull failures
 ~~~~~~~~~~~~~~~~~~~
 
@@ -492,6 +493,10 @@ inside the container, where you can inspect the environment directly.
 
 Claude Code-specific issues
 ---------------------------
+
+- **Logged in on the Mac, but not in the container:** On macOS the login is in
+  the Keychain, which the container cannot read. Run :cmd:`/login` once inside
+  the container, or use a token; see :ref:`claude-login`.
 
 - **Update notice:** Claude may display
 
