@@ -65,6 +65,40 @@ See the Apptainer docs on `bind paths and mounts
 `configuration files
 <https://apptainer.org/docs/admin/latest/configfiles.html>`__ for background.
 
+.. _isolation-podman-rootless:
+
+Podman rootless mode
+--------------------
+
+:cmd:`launch.py` expects Podman to be rootless, and warns if it is not (see
+:ref:`ts-podman-rootful`). One reason is file ownership; the other is security.
+
+In rootless mode, with the user mapping :cmd:`launch.py` uses, root inside the
+container maps to an unprivileged ID outside it. In rootful mode
+there is no such mapping: root inside the container is also root outside it,
+although with reduced capabilities. In both modes, agents run as an ordinary
+user (UID 1000) without passwordless sudo. The difference matters if an agent
+manages to become root in the container and then escapes from it.
+
+- **On Linux**, that could mean root on the host, rather than roughly the access
+  your own user has.
+- **On macOS**, it means root in the Podman machine (a Linux VM), not on the Mac.
+  But since the VM's default user can normally become root with :cmd:`sudo`.
+
+On macOS, the Podman machine also shares :file:`/Users` with the VM by default.
+Containers only see what is mounted into them, but an agent that escapes into
+the VM could probably read and write your home directory with your permissions,
+in either mode. That includes files like :file:`~/.ssh` and :file:`~/.zshrc`,
+and changing the latter could run code on the Mac itself. So treat an escape
+into the VM as a compromise of your Mac user account. It would take a bug in the
+kernel or container runtime to go this far, so keep Podman and its machine up
+to date.
+
+Sharing less than your home directory with the VM is not currently practical.
+:cmd:`launch.py` mounts :file:`~/.claude.json`, which is a single file directly
+in your home directory, and creates temporary directories there. Plus, Podman
+Desktop does not support configuring mounts though the GUI.
+
 .. _isolation-startup:
 
 What :cmd:`launch.py` does at startup
@@ -131,6 +165,9 @@ It is not a complete sandbox. In particular:
   them with ``--ro``, ``--mask`` or ``--global-read-only`` (see
   :ref:`mount-and-protect-files`). This includes environments mounted with
   ``--conda-env`` that live outside the working directory.
+- **A container is not a virtual machine.** A bug in the kernel or container
+  runtime could let an agent escape. Rootless Podman limits the damage; see
+  :ref:`isolation-podman-rootless`.
 - **Escape hatches are yours to use.** ``--mount``, ``--allow-host-binds``,
   ``--no-site-policy`` and admin ``bind path`` entries on Singularity hosts
   all widen what the container sees. :cmd:`launch.py --dry-run` shows the
