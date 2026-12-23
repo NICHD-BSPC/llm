@@ -3,6 +3,13 @@
 Changelog
 =========
 
+2026-12-22
+----------
+
+- ``launch.py`` now warns when Podman is running in rootful mode, which weakens
+  isolation and prevents mounted files from being owned by the container user.
+  See :ref:`ts-podman-rootful` for how to switch to rootless mode, and
+  :ref:`isolation-podman-rootless` for the security reasons.
 2026-12-07
 ----------
 

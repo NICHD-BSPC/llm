@@ -77,7 +77,9 @@ directory you start it from. (See :ref:`why-containers` for the reasoning.)
       podman info
 
    If this prints a connection error, start Podman Desktop (or run
-   :cmd:`podman machine start`) and try again.
+   :cmd:`podman machine start`) and try again. The Podman machine should be
+   rootless; if :cmd:`launch.py` warns about rootful mode, see
+   :ref:`ts-podman-rootful`.
 
 2. In :file:`~/agent-tutorial`, run the following. The first time it takes
    a minute or so to download and prepare the container:

@@ -9,7 +9,8 @@ subscription for use at larger organizations.
 
 Podman is a drop-in replacement for Docker with a more permissive license.
 Unlike Docker, Podman does not need to run containers as root. Install Podman
-Desktop to use it.
+Desktop to use it. :cmd:`launch.py` expects Podman to be in rootless mode; see
+:ref:`ts-podman-rootful`.
 
 Singularity is a different container runtime. A Singularity container can be
 built from a Docker or Podman container. It also does not need to run as root.

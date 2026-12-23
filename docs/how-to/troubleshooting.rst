@@ -369,6 +369,54 @@ Desktop is running and the Podman machine is started:
    podman machine list
    podman machine start   # if not running, can also use GUI
 
+.. _ts-podman-rootful:
+
+Podman is running in rootful mode
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Symptom:** :cmd:`launch.py` prints ``WARNING: Podman is running in rootful
+mode``. Inside the container, mounted files such as :file:`~/.claude` belong to
+an unexpected user and group, for example ``501 dialout``.
+
+:cmd:`launch.py` maps your host user to the container user (UID 1000), so that
+the container user owns the files you mount. This only works when Podman is
+rootless. In rootful mode the host's numeric IDs show up unchanged: 501 is
+typically the first user on a Mac, and 20 is the ``staff`` group on macOS but
+``dialout`` in the container's Ubuntu. Agents may then be unable to read their
+config or credentials.
+
+Rootful mode also weakens isolation, especially on Linux; see
+:ref:`isolation-podman-rootless`.
+
+To check, run the following. It prints ``false`` in rootful mode:
+
+.. code-block:: bash
+
+   podman info --format '{{.Host.Security.Rootless}}'
+
+To switch the Podman machine to rootless mode on a Mac:
+
+.. code-block:: bash
+
+   podman machine stop
+   podman machine set --rootful=false
+   podman machine start
+
+Or in Podman Desktop, go to *Settings > Resources*, stop the machine, edit it,
+and turn off *Machine with root privileges* (labels can vary by version).
+
+.. note::
+
+   Rootful and rootless modes store images, containers, and volumes separately.
+   Existing ones are not deleted, but are hidden until you switch back. The next
+   launch downloads the image again.
+
+On Linux, run :cmd:`launch.py` as your regular user rather than with
+:cmd:`sudo`.
+
+After switching, :cmd:`ls -ld ~/.claude` in :cmd:`launch.py shell` should show
+the owner as ``devuser`` or ``ubuntu`` (both are UID 1000). The group may be
+``nogroup``, which is expected.
 Image pull failures
 ~~~~~~~~~~~~~~~~~~~
 
