@@ -935,6 +935,36 @@ class SensitiveEnvironmentTests(unittest.TestCase):
             self.assertIn("unsupported newline", error.call_args.args[0])
 
 
+class PodmanRootfulWarningTests(unittest.TestCase):
+    def check(self, **run_kwargs):
+        backend = launch.PodmanBackend(
+            launch.parse_args(["--backend", "podman", "codex"])
+        )
+        with (
+            mock.patch.object(launch.shutil, "which", return_value="/bin/podman"),
+            mock.patch.object(launch.subprocess, "run", **run_kwargs),
+        ):
+            backend.check_availability()
+
+    def test_rootful_warns(self):
+        with self.assertLogs("launch", "WARNING") as logs:
+            self.check(return_value=mock.Mock(stdout="false\n"))
+        self.assertIn("rootful", "\n".join(logs.output))
+
+    def test_rootless_does_not_warn(self):
+        with self.assertNoLogs("launch", "WARNING"):
+            self.check(return_value=mock.Mock(stdout="true\n"))
+
+    def test_failed_query_does_not_warn_or_raise(self):
+        for error in (
+            launch.subprocess.CalledProcessError(125, ["podman"]),
+            launch.subprocess.TimeoutExpired(["podman"], 10),
+            OSError("cannot execute"),
+        ):
+            with self.subTest(error=error), self.assertNoLogs("launch", "WARNING"):
+                self.check(side_effect=error)
+
+
 class PodmanPullPolicyTests(unittest.TestCase):
     def pull_policy(self, *options):
         args = launch.parse_args(["--backend", "podman", *options, "codex"])

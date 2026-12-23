@@ -339,6 +339,37 @@ class PodmanBackend(Backend):
     command = "podman"
     mount_flag = "--volume"
 
+    def check_availability(self):
+        """Ensure podman is available, and warn if it is rootful."""
+        super().check_availability()
+        if self._is_rootful():
+            LOGGER.warning(
+                "Podman is running in rootful mode. This weakens container "
+                "isolation, and mounted files like ~/.claude may have the "
+                "wrong owner or be inaccessible. Switch to "
+                "rootless mode; see 'Podman is running in rootful mode' in "
+                "the troubleshooting docs."
+            )
+
+    def _is_rootful(self):
+        """Return True only if podman reports that it is not rootless.
+
+        On macOS this describes the podman machine (the VM, not the container).
+        If podman can't be queried, return False and let `podman run` report
+        the underlying problem.
+        """
+        try:
+            result = subprocess.run(
+                [self.command, "info", "--format", "{{.Host.Security.Rootless}}"],
+                capture_output=True,
+                check=True,
+                text=True,
+                timeout=10,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return result.stdout.strip() == "false"
+
     def build_command(self, env_vars, mounts, command_args, sensitive_env_file=None):
         """Build a Podman command, loading secrets from an optional env file."""
         args = self.args
@@ -355,7 +386,8 @@ class PodmanBackend(Backend):
         # the runtime user actually owns its home directory. Using the raw host
         # UID here instead would leave the process unable to write to a home
         # owned by 1000 whenever the host UID differs. This works both on
-        # rootless Linux podman (CI) and with Podman Desktop on macOS.
+        # rootless Linux podman (CI) and with Podman Desktop on macOS, as long
+        # as the podman machine is rootless (see check_availability).
         userns_arg = "--userns=keep-id:uid=1000,gid=1000"
         user_arg = "--user=1000:1000"
 
